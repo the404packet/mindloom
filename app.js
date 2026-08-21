@@ -1,11 +1,8 @@
-/* ============================================================
-   myMind — vanilla JS mind mapping app
-   ============================================================ */
 (function () {
   'use strict';
 
   /* ---------------- CONSTANTS ---------------- */
-  var STORAGE_KEY = 'mymind_state_v1';
+  var STORAGE_KEY = 'mindloom_state_v1';
   var SAVE_DEBOUNCE_MS = 400;
   var HISTORY_CAP = 30;
   var LEVEL_V_GAP = 120;
@@ -67,7 +64,7 @@
       if (!parsed || !parsed.maps) { return null; }
       return parsed;
     } catch (e) {
-      console.warn('myMind: failed to parse saved state, starting fresh.', e);
+      console.warn('mindloom: failed to parse saved state, starting fresh.', e);
       return null;
     }
   }
@@ -76,7 +73,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
-      console.warn('myMind: failed to save state.', e);
+      console.warn('mindloom: failed to save state.', e);
     }
   }
 

@@ -1,6 +1,6 @@
-![myMind Banner](banner.png)
+![mindloom Banner](banner.png)
 
-**myMind** is a premium, lightweight, dark-mode-first mind mapping application built to match the simplicity and speed of Excalidraw, with the structural power of XMind.
+**mindloom** is a premium, lightweight, dark-mode-first mind mapping application built to match the simplicity and speed of Excalidraw, with the structural power of XMind.
 
 ---
 
