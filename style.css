@@ -308,7 +308,7 @@ button, input, textarea, select {
   font-size: 13.5px;
   font-weight: 500;
   color: var(--text-primary);
-  max-width: 320px;
+  max-width: 260px;
   min-width: 90px;
   width: max-content;
   text-align: center;
@@ -404,10 +404,14 @@ button, input, textarea, select {
   color: inherit;
   font: inherit;
   width: 100%;
+  max-width: 240px;     
   min-width: 80px;
   resize: none;
   overflow: hidden;
   text-align: inherit;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
 }
 
 .node-toggle {
@@ -708,4 +712,36 @@ button, input, textarea, select {
   width: 13px;
   height: 13px;
   vertical-align: -2px;
+}
+
+.node-text.clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.node-expand-btn {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+  text-align: center;
+  opacity: 0.85;
+  user-select: none;
+}
+.node-expand-btn:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+.mm-node.level-0 .node-expand-btn {
+  color: #ffffff;
+  opacity: 0.85;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mm-node.level-0 .node-expand-btn:hover {
+  opacity: 1;
 }

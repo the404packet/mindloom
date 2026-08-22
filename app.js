@@ -37,7 +37,8 @@
     openFolders: {},
     linkTargetNodeId: null,
     deleteTargetNodeId: null,
-    draggedMapId: null
+    draggedMapId: null,
+    expandedNodes: new Set(),
   };
 
   var history = { stack: [], index: -1 };
@@ -592,10 +593,29 @@
           if (ui.editingId === id) { commitEdit(id, ta.value); }
         });
       } else {
+        var CLAMP_THRESHOLD = 140; 
+        var isLong = (node.text || '').length > CLAMP_THRESHOLD;
+        var isExpanded = ui.expandedNodes.has(id) && ui.selectedIds.indexOf(id) > -1; 
+
         var textSpan = document.createElement('span');
-        textSpan.className = 'node-text';
+        textSpan.className = 'node-text' + (isLong && !isExpanded ? ' clamped' : '');
         textSpan.textContent = node.text || '(untitled)';
         el.appendChild(textSpan);
+
+        if (isLong) {
+          var expandBtn = document.createElement('span');
+          expandBtn.className = 'node-expand-btn';
+          expandBtn.textContent = isExpanded ? 'Show less' : 'Show more';
+          expandBtn.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+          expandBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (ui.expandedNodes.has(id)) { ui.expandedNodes.delete(id); }
+            else { ui.expandedNodes.add(id); }
+            renderCanvas();
+          });
+          el.appendChild(expandBtn);
+        }
+
         els.nodesLayer.appendChild(el);
       }
 
@@ -634,7 +654,6 @@
   function autoGrow(ta) {
     ta.style.height = 'auto';
     ta.style.height = ta.scrollHeight + 'px';
-    ta.style.width = Math.max(80, ta.scrollWidth) + 'px';
   }
 
   function applyTransform() {
@@ -655,8 +674,13 @@
   }
 
   /* ---------------- SELECTION ---------------- */
-  function selectOnly(id) { ui.selectedIds = id ? [id] : []; renderCanvas(); updateToolbarState(); }
+  function selectOnly(id) {
+    ui.expandedNodes.clear();
+    ui.selectedIds = id ? [id] : [];
+    renderCanvas(); updateToolbarState();
+  }
   function toggleSelect(id) {
+    ui.expandedNodes.clear();
     var idx = ui.selectedIds.indexOf(id);
     if (idx > -1) { ui.selectedIds.splice(idx, 1); } else { ui.selectedIds.push(id); }
     renderCanvas(); updateToolbarState();
@@ -930,7 +954,7 @@
         ui.isPanning = true;
         ui.panStart = { x: e.clientX, y: e.clientY, panX: ui.pan.x, panY: ui.pan.y };
         viewport.classList.add('panning');
-        if (!e.ctrlKey && !e.metaKey) { ui.selectedIds = []; renderCanvas(); updateToolbarState(); }
+        if (!e.ctrlKey && !e.metaKey) { ui.selectedIds = []; ui.expandedNodes.clear(); renderCanvas(); updateToolbarState(); }
       }
     });
 
@@ -1043,6 +1067,7 @@
       if (overlap) { selected.push(id); }
     });
     ui.selectedIds = selected;
+    ui.expandedNodes.clear();
     renderCanvas();
     updateToolbarState();
   }
