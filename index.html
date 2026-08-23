@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/atom-one-dark.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -84,6 +85,9 @@
       <button id="tbAddSibling" class="tb-btn" title="Add Sibling (Enter)">
         <i data-lucide="plus-circle"></i> Sibling
       </button>
+      <button id="tbCode" class="tb-btn" title="Toggle Code Node (Ctrl+K)">
+        <i data-lucide="code"></i> Code
+      </button>
       <select id="layoutSelect" class="tb-select" title="Change layout">
         <option value="star">Star Map</option>
         <option value="down">Downwards Tree</option>
@@ -138,6 +142,18 @@
       <div class="modal-actions">
         <button id="unlinkBtn" class="btn-ghost">Unlink</button>
         <button id="linkCancelBtn" class="btn-ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CODE MODAL -->
+  <div id="codeModal" class="modal-overlay" hidden>
+    <div class="modal-card code-modal-card">
+      <h3>Code Node</h3>
+      <textarea id="codeModalTextarea" class="code-modal-textarea" spellcheck="false"></textarea>
+      <div class="modal-actions">
+        <button id="codeModalCancelBtn" class="btn-ghost">Cancel</button>
+        <button id="codeModalSaveBtn" class="btn-primary">Save</button>
       </div>
     </div>
   </div>
@@ -209,6 +225,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/common.min.js"></script>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 <script src="app.js"></script>
 </body>

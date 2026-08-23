@@ -521,7 +521,7 @@
     var visibleSet = {};
     visible.forEach(function (id) { visibleSet[id] = true; });
 
-    // connections
+    // ---------- connections ----------
     var svgParts = [];
     visible.forEach(function (id) {
       var node = map.nodes[id];
@@ -546,15 +546,18 @@
     });
     els.connectionsLayer.innerHTML = svgParts.join('');
 
-    // nodes
+    // ---------- nodes ----------
+    var CLAMP_THRESHOLD = 140;
+
     visible.forEach(function (id) {
       var node = map.nodes[id];
       var pos = positions[id];
       if (!node || !pos) { return; }
       var lvl = levelOf(map, id);
       var levelClamped = Math.min(lvl, 4);
+
       var el = document.createElement('div');
-      el.className = 'mm-node level-' + levelClamped;
+      el.className = 'mm-node level-' + levelClamped + (node.isCode ? ' code-node' : '');
       el.dataset.id = id;
       el.style.left = pos.x + 'px';
       el.style.top = pos.y + 'px';
@@ -563,10 +566,18 @@
       if (ui.selectedIds.indexOf(id) > -1) { el.classList.add('selected'); }
       if (ui.searchMatches.indexOf(id) > -1) { el.classList.add('match-pulse'); }
 
+      if (node.notes && node.notes.trim()) {
+        var notesDot = document.createElement('span');
+        notesDot.className = 'node-notes-indicator';
+        notesDot.title = 'This node has notes';
+        el.appendChild(notesDot);
+      }
+
       if (node.width) { el.style.width = node.width + 'px'; }
       if (node.height) { el.style.height = node.height + 'px'; }
 
-      if (ui.editingId === id) {
+      if (ui.editingId === id && !node.isCode) {
+        // ---------- EDIT MODE (plain text nodes only; code nodes use the modal) ----------
         var ta = document.createElement('textarea');
         ta.className = 'node-edit-input';
         ta.value = node.text;
@@ -592,34 +603,58 @@
         ta.addEventListener('blur', function () {
           if (ui.editingId === id) { commitEdit(id, ta.value); }
         });
+
       } else {
-        var CLAMP_THRESHOLD = 140; 
-        var isLong = (node.text || '').length > CLAMP_THRESHOLD;
-        var isExpanded = ui.expandedNodes.has(id) && ui.selectedIds.indexOf(id) > -1; 
-
+        // ---------- DISPLAY MODE ----------
         var textSpan = document.createElement('span');
-        textSpan.className = 'node-text' + (isLong && !isExpanded ? ' clamped' : '');
-        textSpan.textContent = node.text || '(untitled)';
-        el.appendChild(textSpan);
 
-        if (isLong) {
-          var expandBtn = document.createElement('span');
-          expandBtn.className = 'node-expand-btn';
-          expandBtn.textContent = isExpanded ? 'Show less' : 'Show more';
-          expandBtn.addEventListener('mousedown', function (e) { e.stopPropagation(); });
-          expandBtn.addEventListener('click', function (e) {
+        if (node.isCode) {
+          var badge = document.createElement('span');
+          badge.className = 'code-node-badge';
+          badge.textContent = '</> Code';
+          el.appendChild(badge);
+
+          textSpan.className = 'node-text';
+          textSpan.textContent = node.text || '// empty';
+          el.appendChild(textSpan);
+          els.nodesLayer.appendChild(el);
+
+          var viewBtn = document.createElement('span');
+          viewBtn.className = 'node-expand-btn';
+          viewBtn.textContent = 'View full code';
+          viewBtn.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+          viewBtn.addEventListener('click', function (e) {
             e.stopPropagation();
-            if (ui.expandedNodes.has(id)) { ui.expandedNodes.delete(id); }
-            else { ui.expandedNodes.add(id); }
-            renderCanvas();
+            openCodeModal(id);
           });
-          el.appendChild(expandBtn);
-        }
+          el.appendChild(viewBtn);
 
-        els.nodesLayer.appendChild(el);
+        } else {
+          var isLong = (node.text || '').length > CLAMP_THRESHOLD;
+          var isExpanded = ui.expandedNodes.has(id) && ui.selectedIds.indexOf(id) > -1;
+
+          textSpan.className = 'node-text' + (isLong && !isExpanded ? ' clamped' : '');
+          textSpan.textContent = node.text || '(untitled)';
+          el.appendChild(textSpan);
+          els.nodesLayer.appendChild(el);
+
+          if (isLong) {
+            var expandBtn = document.createElement('span');
+            expandBtn.className = 'node-expand-btn';
+            expandBtn.textContent = isExpanded ? 'Show less' : 'Show more';
+            expandBtn.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+            expandBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (ui.expandedNodes.has(id)) { ui.expandedNodes.delete(id); }
+              else { ui.expandedNodes.add(id); }
+              renderCanvas();
+            });
+            el.appendChild(expandBtn);
+          }
+        }
       }
 
-      // collapse toggle (nested inside node element on right rim)
+      // ---------- collapse toggle ----------
       if (node.children.length && ui.editingId !== id) {
         var toggle = document.createElement('div');
         toggle.className = 'node-toggle';
@@ -636,6 +671,7 @@
         el.appendChild(toggle);
       }
 
+      // ---------- resize handle ----------
       if (ui.editingId !== id) {
         var handle = document.createElement('div');
         handle.className = 'node-resize-handle';
@@ -664,7 +700,7 @@
 
   function updateToolbarState() {
     var hasSel = ui.selectedIds.length > 0;
-    ['tbAddSub', 'tbAddSibling', 'tbNotes', 'tbLink', 'tbDelete', 'tbRename'].forEach(function (id) {
+    ['tbAddSub', 'tbAddSibling', 'tbNotes', 'tbLink', 'tbDelete', 'tbRename', 'tbCode'].forEach(function (id) {
       var b = $(id);
       if (b) { b.disabled = !hasSel; b.style.opacity = hasSel ? '1' : '0.4'; }
     });
@@ -688,6 +724,9 @@
 
   /* ---------------- EDITING ---------------- */
   function startEdit(id) {
+    var map = getActiveMap();
+    var node = map && map.nodes[id];
+    if (node && node.isCode) { openCodeModal(id); return; }
     ui.editingId = id;
     renderCanvas();
   }
@@ -1200,7 +1239,7 @@
     ui.notesNodeId = id;
     if (els.notesTitleInput) { els.notesTitleInput.value = node.text; }
     if (els.notesTextarea) { els.notesTextarea.value = node.notes || ''; }
-    showWriteTab();
+    showPreviewTab();
     if (els.notesDrawer) { els.notesDrawer.classList.add('open'); }
   }
   function closeNotesDrawer() {
@@ -1239,6 +1278,38 @@
     pushHistory();
     renderCanvas();
     scheduleSave();
+  }
+
+  var codeModalNodeId = null;
+
+  function openCodeModal(id) {
+    var map = getActiveMap();
+    var node = map && map.nodes[id];
+    if (!node) { return; }
+    codeModalNodeId = id;
+    var ta = $('codeModalTextarea');
+    if (ta) { ta.value = node.text || ''; }
+    showModal('codeModal');
+    setTimeout(function () { if (ta) { ta.focus(); } }, 0);
+  }
+
+  function closeCodeModal() {
+    hideModal('codeModal');
+    codeModalNodeId = null;
+  }
+
+  function saveCodeModal() {
+    var map = getActiveMap();
+    if (!map || !codeModalNodeId) { closeCodeModal(); return; }
+    var node = map.nodes[codeModalNodeId];
+    var ta = $('codeModalTextarea');
+    if (node && ta) {
+      node.text = ta.value;
+      pushHistory();
+      renderCanvas();
+      scheduleSave();
+    }
+    closeCodeModal();
   }
 
   /* ---------------- LINK MODAL ---------------- */
@@ -1465,6 +1536,9 @@
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault(); deleteAction(); return;
       }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault(); toggleCodeNode(); return;
+      }
     });
   }
 
@@ -1534,6 +1608,8 @@
     if (tbNotes) { tbNotes.addEventListener('click', openNotesDrawer); }
     var tbLink = $('tbLink');
     if (tbLink) { tbLink.addEventListener('click', openLinkModal); }
+    var tbCode = $('tbCode');
+    if (tbCode) { tbCode.addEventListener('click', toggleCodeNode); }
     var tbRename = $('tbRename');
     if (tbRename) { tbRename.addEventListener('click', function () {
       if (ui.selectedIds.length) { startEdit(ui.selectedIds[ui.selectedIds.length - 1]); }
@@ -1583,6 +1659,123 @@
       hideModal('linkModal');
     }); }
 
+    var codeModalSaveBtn = $('codeModalSaveBtn');
+    if (codeModalSaveBtn) { codeModalSaveBtn.addEventListener('click', saveCodeModal); }
+    var codeModalCancelBtn = $('codeModalCancelBtn');
+    if (codeModalCancelBtn) { codeModalCancelBtn.addEventListener('click', closeCodeModal); }
+
+    var BRACKET_PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' };
+    var CLOSERS = { ')': '(', ']': '[', '}': '{' };
+
+    function getLineStart(text, pos) {
+      var idx = text.lastIndexOf('\n', pos - 1);
+      return idx === -1 ? 0 : idx + 1;
+    }
+    function getIndentOf(text, pos) {
+      var lineStart = getLineStart(text, pos);
+      var match = /^[ \t]*/.exec(text.slice(lineStart));
+      return match ? match[0] : '';
+    }
+
+    var codeModalTextareaEl = $('codeModalTextarea');
+    if (codeModalTextareaEl) {
+      codeModalTextareaEl.addEventListener('keydown', function (e) {
+        e.stopPropagation();
+        var ta = this;
+        var val = ta.value;
+        var s = ta.selectionStart, en = ta.selectionEnd;
+
+        // ---------- Escape ----------
+        if (e.key === 'Escape') { closeCodeModal(); return; }
+
+        // ---------- Tab: insert 2 spaces (selection-aware for multi-line indent) ----------
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          if (s !== en && val.slice(s, en).indexOf('\n') > -1) {
+            // multi-line selection: indent/outdent every selected line
+            var startLine = getLineStart(val, s);
+            var endLine = val.indexOf('\n', en);
+            if (endLine === -1) { endLine = val.length; }
+            var block = val.slice(startLine, endLine);
+            var lines = block.split('\n');
+            if (e.shiftKey) {
+              lines = lines.map(function (l) { return l.replace(/^ {1,2}/, ''); });
+            } else {
+              lines = lines.map(function (l) { return '  ' + l; });
+            }
+            var newBlock = lines.join('\n');
+            ta.value = val.slice(0, startLine) + newBlock + val.slice(endLine);
+            ta.selectionStart = startLine;
+            ta.selectionEnd = startLine + newBlock.length;
+          } else {
+            ta.value = val.slice(0, s) + '  ' + val.slice(en);
+            ta.selectionStart = ta.selectionEnd = s + 2;
+          }
+          return;
+        }
+
+        // ---------- Enter: auto-continue indentation ----------
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var indent = getIndentOf(val, s);
+          var charBefore = val[s - 1];
+          var charAfter = val[en];
+          var insert = '\n' + indent;
+
+          // if right after an opening bracket, add one extra indent level
+          if (charBefore === '{' || charBefore === '[' || charBefore === '(') {
+            insert += '  ';
+            // if the matching closer is immediately after cursor, push it to its own dedented line
+            if (charAfter === '}' || charAfter === ']' || charAfter === ')') {
+              var afterInsert = '\n' + indent;
+              ta.value = val.slice(0, s) + insert + afterInsert + val.slice(en);
+              var newPos = s + insert.length;
+              ta.selectionStart = ta.selectionEnd = newPos;
+              autoGrowModalTextarea(ta);
+              return;
+            }
+          }
+
+          ta.value = val.slice(0, s) + insert + val.slice(en);
+          var pos2 = s + insert.length;
+          ta.selectionStart = ta.selectionEnd = pos2;
+          autoGrowModalTextarea(ta);
+          return;
+        }
+
+        // ---------- Auto-close brackets/quotes ----------
+        if (BRACKET_PAIRS[e.key] && s === en) {
+          e.preventDefault();
+          var open = e.key, close = BRACKET_PAIRS[e.key];
+          ta.value = val.slice(0, s) + open + close + val.slice(en);
+          ta.selectionStart = ta.selectionEnd = s + 1;
+          return;
+        }
+
+        // ---------- Typing a closing bracket that's already auto-inserted: skip over it ----------
+        if ((e.key === ')' || e.key === ']' || e.key === '}') && s === en && val[s] === e.key) {
+          e.preventDefault();
+          ta.selectionStart = ta.selectionEnd = s + 1;
+          return;
+        }
+
+        // ---------- Backspace: delete matching empty pair together ----------
+        if (e.key === 'Backspace' && s === en && s > 0) {
+          var before = val[s - 1], after = val[s];
+          if (BRACKET_PAIRS[before] === after) {
+            e.preventDefault();
+            ta.value = val.slice(0, s - 1) + val.slice(s + 1);
+            ta.selectionStart = ta.selectionEnd = s - 1;
+            return;
+          }
+        }
+      });
+    }
+
+    function autoGrowModalTextarea(ta) {
+      // keep scroll position sane after programmatic edits; textarea itself has resize:vertical so no forced height logic needed
+    }
+
     var deleteSingleNodeBtn = $('deleteSingleNodeBtn');
     if (deleteSingleNodeBtn) { deleteSingleNodeBtn.addEventListener('click', function () {
       var map = getActiveMap();
@@ -1625,6 +1818,18 @@
     state.maps.push(map);
     state.activeMapId = map.id;
     persistNow();
+  }
+
+  function toggleCodeNode() {
+    var map = getActiveMap();
+    if (!map || !ui.selectedIds.length) { return; }
+    ui.selectedIds.forEach(function (id) {
+      var node = map.nodes[id];
+      if (node) { node.isCode = !node.isCode; }
+    });
+    pushHistory();
+    renderCanvas();
+    scheduleSave();
   }
 
   function init() {
