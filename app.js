@@ -727,7 +727,7 @@ function quickCreateMapInFolder(folderId) {
 
         } else {
           var isLong = (node.text || '').length > CLAMP_THRESHOLD;
-          var isExpanded = ui.expandedNodes.has(id) && ui.selectedIds.indexOf(id) > -1;
+          var isExpanded = ui.expandedNodes.has(id);
 
           textSpan.className = 'node-text' + (isLong && !isExpanded ? ' clamped' : '');
           textSpan.textContent = node.text || '(untitled)';
