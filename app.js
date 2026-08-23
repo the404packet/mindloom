@@ -423,14 +423,15 @@ function buildFolderNode(folder, depth) {
   head.style.paddingLeft = (8 + depth * 4) + 'px';
 
   head.innerHTML =
-    '<span class="chevron">▶</span>' +
-    '<span class="folder-name-label">' + escapeHtml(folder.name) + '</span>' +
-    '<span class="folder-head-actions">' +
-      '<span class="item-add-icon" data-action="add-folder" title="New subfolder"><i data-lucide="folder-plus"></i></span>' +
-      '<span class="item-add-icon" data-action="add-map" title="New map here"><i data-lucide="file-plus"></i></span>' +
-      '<span class="item-rename-icon" data-action="rename" title="Rename folder"><i data-lucide="pencil"></i></span>' +
-      '<span class="folder-del" data-action="delete" title="Delete folder"><i data-lucide="x"></i></span>' +
-    '</span>';
+  '<span class="chevron">▶</span>' +
+  '<span class="folder-name-label">' + escapeHtml(folder.name) + '</span>' +
+  '<span class="folder-head-actions">' +
+    '<span class="item-add-icon" data-action="add-folder" title="New subfolder"><i data-lucide="folder-plus"></i></span>' +
+    '<span class="item-add-icon" data-action="add-map" title="New map here"><i data-lucide="file-plus"></i></span>' +
+    '<span class="item-add-icon" data-action="download" title="Download folder as ZIP"><i data-lucide="download"></i></span>' +
+    '<span class="item-rename-icon" data-action="rename" title="Rename folder"><i data-lucide="pencil"></i></span>' +
+    '<span class="folder-del" data-action="delete" title="Delete folder"><i data-lucide="x"></i></span>' +
+  '</span>';
 
   head.addEventListener('click', function (e) {
     var action = e.target.closest('[data-action]');
@@ -449,6 +450,8 @@ function buildFolderNode(folder, depth) {
         renameFolder(folder);
       } else if (act === 'delete') {
         deleteFolder(folder.id);
+      } else if (act === 'download') {
+        exportFolderAsZip(folder);
       }
       return;
     }
@@ -496,6 +499,7 @@ function buildUnfiledNode() {
     '<span class="folder-head-actions">' +
       '<span class="item-add-icon" data-action="add-folder" title="New folder"><i data-lucide="folder-plus"></i></span>' +
       '<span class="item-add-icon" data-action="add-map" title="New map here"><i data-lucide="file-plus"></i></span>' +
+      '<span class="item-add-icon" data-action="download" title="Download Unfiled as ZIP"><i data-lucide="download"></i></span>' +
     '</span>';
 
   head.addEventListener('click', function (e) {
@@ -511,6 +515,8 @@ function buildUnfiledNode() {
         setTimeout(function () { if (els.folderNameInput) { els.folderNameInput.focus(); } }, 0);
       } else if (act === 'add-map') {
         quickCreateMapInFolder(null);
+      }  else if (act === 'download') {
+        exportUnfiledAsZip();
       }
       return;
     }
@@ -1437,18 +1443,20 @@ function quickCreateMapInFolder(folderId) {
   function hideModal(id) { var m = $(id); if (m) { m.hidden = true; } }
 
   /* ---------------- IMPORT / EXPORT ---------------- */
-  function exportMapJson() {
+  async function exportMapJson() {
     var map = getActiveMap();
     if (!map) { return; }
-    var blob = new Blob([JSON.stringify(map, null, 2)], { type: 'application/json' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = (map.name || 'mindmap').replace(/[^a-z0-9\-_ ]/gi, '_') + '.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    var closure = collectLinkedMapsClosure([map.id]);
+    var allMaps = Object.keys(closure).map(function (id) { return closure[id]; });
+
+    if (allMaps.length === 1) {
+      // no links — keep it a plain single .json, same as before
+      var blob = new Blob([JSON.stringify(map, null, 2)], { type: 'application/json' });
+      triggerBlobDownload(blob, sanitizeFilename(map.name) + '.json');
+      return;
+    }
+
+    await buildAndDownloadZip([], [map], map.name, map.id);
   }
 
   function importMapJson(file) {
@@ -1474,6 +1482,170 @@ function quickCreateMapInFolder(folderId) {
     };
     reader.readAsText(file);
   }
+
+  async function importZipFile(file) {
+  if (!window.JSZip) { alert('Zip library not loaded'); return; }
+  try {
+    var zip = await JSZip.loadAsync(file);
+    var manifestFile = zip.file('manifest.json');
+    if (!manifestFile) { alert('Invalid myMind zip: missing manifest.json'); return; }
+    var manifest = JSON.parse(await manifestFile.async('string'));
+
+    var folderIdMap = {};
+    (manifest.folders || []).forEach(function (f) { folderIdMap[f.id] = uid(); });
+    var newFolders = (manifest.folders || []).map(function (f) {
+      return { id: folderIdMap[f.id], name: f.name, parentId: f.parentId ? (folderIdMap[f.parentId] || null) : null };
+    });
+
+    var mapIdMap = {};
+    (manifest.maps || []).forEach(function (mm) { mapIdMap[mm.id] = uid(); });
+
+    var newMaps = [];
+    for (var i = 0; i < (manifest.maps || []).length; i++) {
+      var mm = manifest.maps[i];
+      var entry = zip.file(mm.filename);
+      if (!entry) { continue; }
+      var raw = JSON.parse(await entry.async('string'));
+      raw.id = mapIdMap[mm.id];
+      raw.folderId = mm.folderId ? (folderIdMap[mm.folderId] || null) : null;
+      raw.offsets = raw.offsets || {};
+      raw.layout = raw.layout || 'star';
+      raw.viewport = raw.viewport || { pan: { x: 0, y: 0 }, zoom: 1 };
+      Object.keys(raw.nodes || {}).forEach(function (nid) {
+        var n = raw.nodes[nid];
+        n.color = n.color || 'default';
+        n.notes = n.notes || '';
+        n.children = n.children || [];
+        if (n.linkedMapId) { n.linkedMapId = mapIdMap[n.linkedMapId] || null; }
+      });
+      newMaps.push(raw);
+    }
+
+    var rootEntry = (manifest.maps || []).find(function (mm) { return mm.isRoot; });
+    var rootImportedMapId = rootEntry
+      ? mapIdMap[rootEntry.id]
+      : (function () {
+          var nonExternal = (manifest.maps || []).find(function (mm) { return !mm.external; });
+          return nonExternal ? mapIdMap[nonExternal.id] : (newMaps[0] ? newMaps[0].id : null);
+        })();
+
+    state.folders = state.folders.concat(newFolders);
+    state.maps = state.maps.concat(newMaps);
+
+    if (rootImportedMapId) {
+      state.activeMapId = rootImportedMapId;
+      resetHistoryForActiveMap();
+      centerOnRoot();
+    }
+    renderAll();
+    scheduleSave();
+  } catch (e) {
+    alert('Could not import zip: ' + e.message);
+  }
+}
+
+  function collectFolderIds(rootFolderId) {
+  var ids = [rootFolderId];
+  var queue = [rootFolderId];
+  while (queue.length) {
+    var cur = queue.shift();
+    state.folders.forEach(function (f) {
+      if (f.parentId === cur) { ids.push(f.id); queue.push(f.id); }
+    });
+  }
+  return ids;
+}
+
+function collectLinkedMapsClosure(startMapIds) {
+  var result = {};
+  var queue = startMapIds.slice();
+  while (queue.length) {
+    var id = queue.shift();
+    if (result[id]) { continue; }
+    var m = getMap(id);
+    if (!m) { continue; }
+    result[id] = m;
+    Object.keys(m.nodes || {}).forEach(function (nid) {
+      var n = m.nodes[nid];
+      if (n.linkedMapId && !result[n.linkedMapId]) { queue.push(n.linkedMapId); }
+    });
+  }
+  return result;
+}
+
+function triggerBlobDownload(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+function sanitizeFilename(name) {
+  return (name || 'Untitled').replace(/[^a-z0-9\-_ ]/gi, '_').trim() || 'Untitled';
+}
+
+function uniqueFilename(baseName, usedNames) {
+  var safe = sanitizeFilename(baseName);
+  var candidate = safe;
+  var n = 2;
+  while (usedNames[candidate.toLowerCase()]) {
+    candidate = safe + ' (' + n + ')';
+    n++;
+  }
+  usedNames[candidate.toLowerCase()] = true;
+  return candidate;
+}
+
+async function buildAndDownloadZip(scopedFolders, scopedMaps, zipBaseName, rootMapId) {
+  if (!window.JSZip) { alert('Zip library not loaded'); return; }
+  var mapIds = scopedMaps.map(function (m) { return m.id; });
+  var closureMap = collectLinkedMapsClosure(mapIds);
+  var allMaps = Object.keys(closureMap).map(function (id) { return closureMap[id]; });
+  var scopedIds = mapIds;
+
+  var zip = new JSZip();
+  var usedNames = {};
+  var filenameById = {};
+
+  allMaps.forEach(function (m) {
+    filenameById[m.id] = 'maps/' + uniqueFilename(m.name, usedNames) + '.json';
+  });
+
+  var folderManifest = scopedFolders.map(function (f) {
+    return { id: f.id, name: f.name, parentId: f.parentId };
+  });
+  var mapManifest = allMaps.map(function (m) {
+    var inScope = scopedIds.indexOf(m.id) > -1;
+    return {
+      id: m.id,
+      filename: filenameById[m.id],
+      folderId: inScope ? m.folderId : null,
+      external: !inScope,
+      isRoot: rootMapId ? (m.id === rootMapId) : false
+    };
+  });
+
+  zip.file('manifest.json', JSON.stringify({ folders: folderManifest, maps: mapManifest }, null, 2));
+  allMaps.forEach(function (m) {
+    zip.file(filenameById[m.id], JSON.stringify(m, null, 2));
+  });
+
+  var blob = await zip.generateAsync({ type: 'blob' });
+  triggerBlobDownload(blob, sanitizeFilename(zipBaseName) + '.zip');
+}
+
+async function exportFolderAsZip(folder) {
+  var folderIds = collectFolderIds(folder.id);
+  var scopedFolders = state.folders.filter(function (f) { return folderIds.indexOf(f.id) > -1; });
+  var scopedMaps = state.maps.filter(function (m) { return folderIds.indexOf(m.folderId) > -1; });
+  await buildAndDownloadZip(scopedFolders, scopedMaps, folder.name, null);
+}
+
+async function exportUnfiledAsZip() {
+  var scopedMaps = state.maps.filter(function (m) { return !m.folderId; });
+  await buildAndDownloadZip([], scopedMaps, 'Unfiled', null);
+}
 
   function exportPng() {
     var map = getActiveMap();
@@ -1674,7 +1846,10 @@ function quickCreateMapInFolder(folderId) {
     if (importBtn && importFile) {
       importBtn.addEventListener('click', function () { importFile.click(); });
       importFile.addEventListener('change', function () {
-        if (importFile.files && importFile.files[0]) { importMapJson(importFile.files[0]); }
+        var f = importFile.files && importFile.files[0];
+        if (!f) { importFile.value = ''; return; }
+        if (f.name.toLowerCase().endsWith('.zip')) { importZipFile(f); }
+        else { importMapJson(f); }
         importFile.value = '';
       });
     }
