@@ -396,99 +396,189 @@
     updateToolbarState();
   }
 
-  function renderSidebar() {
-    if (!els.folderList) { return; }
-    els.folderList.innerHTML = '';
+  var pendingFolderParentId = null;
 
-    var folders = state.folders.slice();
-    var unfiledWrapperId = null;
+function renderSidebar() {
+  if (!els.folderList) { return; }
+  els.folderList.innerHTML = '';
 
-    function renderGroup(folder) {
-      var groupEl = document.createElement('div');
-      groupEl.className = 'folder-group';
+  var topLevel = state.folders.filter(function (f) { return !f.parentId; });
+  topLevel.forEach(function (f) {
+    els.folderList.appendChild(buildFolderNode(f, 0));
+  });
+  els.folderList.appendChild(buildUnfiledNode());
 
-      var head = document.createElement('div');
-      var isOpen = folder ? (ui.openFolders[folder.id] !== false) : true;
-      head.className = 'folder-head' + (isOpen ? ' open' : '');
-      head.dataset.folderId = folder ? folder.id : '';
-      head.innerHTML =
-        '<span class="chevron">▶</span>' +
-        '<span class="folder-name-label">' + escapeHtml(folder ? folder.name : 'Unfiled') + '</span>' +
-        (folder ? '<span class="item-rename-icon" title="Rename folder"><i data-lucide="pencil"></i></span><span class="folder-del" title="Delete folder"><i data-lucide="x"></i></span>' : '');
-      head.addEventListener('click', function (e) {
-        if (e.target.classList.contains('folder-del') || e.target.classList.contains('item-rename-icon')) { return; }
-        var fid = folder ? folder.id : '__unfiled__';
-        ui.openFolders[fid] = !(ui.openFolders[fid] !== false);
-        renderSidebar();
-      });
-      if (folder) {
-        var renameFolderBtn = head.querySelector('.item-rename-icon');
-        if (renameFolderBtn) {
-          renameFolderBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            renameFolder(folder);
-          });
-        }
-        var delBtn = head.querySelector('.folder-del');
-        delBtn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          deleteFolder(folder.id);
-        });
-        head.addEventListener('dragover', function (e) { e.preventDefault(); head.classList.add('drag-over'); });
-        head.addEventListener('dragleave', function () { head.classList.remove('drag-over'); });
-        head.addEventListener('drop', function (e) {
-          e.preventDefault();
-          head.classList.remove('drag-over');
-          if (ui.draggedMapId) { moveMapToFolder(ui.draggedMapId, folder.id); }
-        });
-      } else {
-        head.addEventListener('dragover', function (e) { e.preventDefault(); head.classList.add('drag-over'); });
-        head.addEventListener('dragleave', function () { head.classList.remove('drag-over'); });
-        head.addEventListener('drop', function (e) {
-          e.preventDefault();
-          head.classList.remove('drag-over');
-          if (ui.draggedMapId) { moveMapToFolder(ui.draggedMapId, null); }
-        });
-      }
-      groupEl.appendChild(head);
-
-      if (isOpen) {
-        var mapsWrap = document.createElement('div');
-        mapsWrap.className = 'folder-maps';
-        var fid = folder ? folder.id : null;
-        var mapsInFolder = state.maps.filter(function (m) { return (m.folderId || null) === fid; });
-        mapsInFolder.forEach(function (m) {
-          var item = document.createElement('div');
-          item.className = 'map-item' + (m.id === state.activeMapId ? ' active' : '');
-          item.draggable = true;
-          item.dataset.mapId = m.id;
-          item.innerHTML = '<span class="map-name-label">' + escapeHtml(m.name) + '</span><span class="item-rename-icon" title="Rename map"><i data-lucide="pencil"></i></span><span class="map-del" title="Delete map"><i data-lucide="x"></i></span>';
-          item.addEventListener('click', function (e) {
-            if (e.target.classList.contains('map-del') || e.target.classList.contains('item-rename-icon')) { return; }
-            switchToMap(m.id);
-          });
-          item.querySelector('.item-rename-icon').addEventListener('click', function (e) {
-            e.stopPropagation();
-            renameMap(m);
-          });
-          item.querySelector('.map-del').addEventListener('click', function (e) {
-            e.stopPropagation();
-            deleteMap(m.id);
-          });
-          item.addEventListener('dragstart', function () { ui.draggedMapId = m.id; });
-          item.addEventListener('dragend', function () { ui.draggedMapId = null; });
-          mapsWrap.appendChild(item);
-        });
-        groupEl.appendChild(mapsWrap);
-      }
-      els.folderList.appendChild(groupEl);
-    }
-
-    folders.forEach(renderGroup);
-    renderGroup(null); // unfiled
-
-    if (window.lucide) { lucide.createIcons({ attrs: { width: 13, height: 13, 'stroke-width': 2 } }); }
+  if (window.lucide) {
+    lucide.createIcons({ attrs: { width: 13, height: 13, 'stroke-width': 2 } });
   }
+}
+
+function buildFolderNode(folder, depth) {
+  var groupEl = document.createElement('div');
+  groupEl.className = 'folder-group' + (depth > 0 ? ' nested' : '');
+
+  var isOpen = ui.openFolders[folder.id] !== false;
+  var head = document.createElement('div');
+  head.className = 'folder-head' + (isOpen ? ' open' : '');
+  head.style.paddingLeft = (8 + depth * 4) + 'px';
+
+  head.innerHTML =
+    '<span class="chevron">▶</span>' +
+    '<span class="folder-name-label">' + escapeHtml(folder.name) + '</span>' +
+    '<span class="folder-head-actions">' +
+      '<span class="item-add-icon" data-action="add-folder" title="New subfolder"><i data-lucide="folder-plus"></i></span>' +
+      '<span class="item-add-icon" data-action="add-map" title="New map here"><i data-lucide="file-plus"></i></span>' +
+      '<span class="item-rename-icon" data-action="rename" title="Rename folder"><i data-lucide="pencil"></i></span>' +
+      '<span class="folder-del" data-action="delete" title="Delete folder"><i data-lucide="x"></i></span>' +
+    '</span>';
+
+  head.addEventListener('click', function (e) {
+    var action = e.target.closest('[data-action]');
+    if (action) {
+      e.stopPropagation();
+      var act = action.dataset.action;
+      if (act === 'add-folder') {
+        pendingFolderParentId = folder.id;
+        var t = $('folderModalTitle'); if (t) { t.textContent = 'New Subfolder'; }
+        if (els.folderNameInput) { els.folderNameInput.value = ''; }
+        showModal('folderModal');
+        setTimeout(function () { if (els.folderNameInput) { els.folderNameInput.focus(); } }, 0);
+      } else if (act === 'add-map') {
+        quickCreateMapInFolder(folder.id);
+      } else if (act === 'rename') {
+        renameFolder(folder);
+      } else if (act === 'delete') {
+        deleteFolder(folder.id);
+      }
+      return;
+    }
+    ui.openFolders[folder.id] = !(ui.openFolders[folder.id] !== false);
+    renderSidebar();
+  });
+
+  head.addEventListener('dragover', function (e) { e.preventDefault(); head.classList.add('drag-over'); });
+  head.addEventListener('dragleave', function () { head.classList.remove('drag-over'); });
+  head.addEventListener('drop', function (e) {
+    e.preventDefault();
+    head.classList.remove('drag-over');
+    if (ui.draggedMapId) { moveMapToFolder(ui.draggedMapId, folder.id); }
+  });
+
+  groupEl.appendChild(head);
+
+  if (isOpen) {
+    var childFolders = state.folders.filter(function (f) { return f.parentId === folder.id; });
+    childFolders.forEach(function (cf) {
+      groupEl.appendChild(buildFolderNode(cf, depth + 1));
+    });
+
+    var mapsWrap = document.createElement('div');
+    mapsWrap.className = 'folder-maps mindmaps-list';
+    mapsWrap.style.paddingLeft = (depth * 4) + 'px';
+    var mapsInFolder = state.maps.filter(function (m) { return m.folderId === folder.id; });
+    mapsInFolder.forEach(function (m) { mapsWrap.appendChild(buildMapItem(m)); });
+    groupEl.appendChild(mapsWrap);
+  }
+
+  return groupEl;
+}
+
+function buildUnfiledNode() {
+  var groupEl = document.createElement('div');
+  groupEl.className = 'folder-group';
+
+  var isOpen = ui.openFolders['__unfiled__'] !== false;
+  var head = document.createElement('div');
+  head.className = 'folder-head' + (isOpen ? ' open' : '');
+  head.innerHTML =
+    '<span class="chevron">▶</span>' +
+    '<span class="folder-name-label">Unfiled</span>' +
+    '<span class="folder-head-actions">' +
+      '<span class="item-add-icon" data-action="add-folder" title="New folder"><i data-lucide="folder-plus"></i></span>' +
+      '<span class="item-add-icon" data-action="add-map" title="New map here"><i data-lucide="file-plus"></i></span>' +
+    '</span>';
+
+  head.addEventListener('click', function (e) {
+    var action = e.target.closest('[data-action]');
+    if (action) {
+      e.stopPropagation();
+      var act = action.dataset.action;
+      if (act === 'add-folder') {
+        pendingFolderParentId = null;
+        var t = $('folderModalTitle'); if (t) { t.textContent = 'New Folder'; }
+        if (els.folderNameInput) { els.folderNameInput.value = ''; }
+        showModal('folderModal');
+        setTimeout(function () { if (els.folderNameInput) { els.folderNameInput.focus(); } }, 0);
+      } else if (act === 'add-map') {
+        quickCreateMapInFolder(null);
+      }
+      return;
+    }
+    ui.openFolders['__unfiled__'] = !(ui.openFolders['__unfiled__'] !== false);
+    renderSidebar();
+  });
+
+  head.addEventListener('dragover', function (e) { e.preventDefault(); head.classList.add('drag-over'); });
+  head.addEventListener('dragleave', function () { head.classList.remove('drag-over'); });
+  head.addEventListener('drop', function (e) {
+    e.preventDefault();
+    head.classList.remove('drag-over');
+    if (ui.draggedMapId) { moveMapToFolder(ui.draggedMapId, null); }
+  });
+
+  groupEl.appendChild(head);
+
+  if (isOpen) {
+    var mapsWrap = document.createElement('div');
+    mapsWrap.className = 'folder-maps mindmaps-list';
+    var mapsInFolder = state.maps.filter(function (m) { return !m.folderId; });
+    mapsInFolder.forEach(function (m) { mapsWrap.appendChild(buildMapItem(m)); });
+    groupEl.appendChild(mapsWrap);
+  }
+
+  return groupEl;
+}
+
+function buildMapItem(m) {
+  var item = document.createElement('div');
+  item.className = 'map-item' + (m.id === state.activeMapId ? ' active' : '');
+  item.draggable = true;
+  item.dataset.mapId = m.id;
+  item.innerHTML =
+    '<span class="map-name-label">' + escapeHtml(m.name) + '</span>' +
+    '<span class="item-rename-icon" title="Rename map"><i data-lucide="pencil"></i></span>' +
+    '<span class="map-del" title="Delete map"><i data-lucide="x"></i></span>';
+  item.addEventListener('click', function (e) {
+    if (e.target.closest('.map-del') || e.target.closest('.item-rename-icon')) { return; }
+    switchToMap(m.id);
+  });
+  item.querySelector('.item-rename-icon').addEventListener('click', function (e) {
+    e.stopPropagation();
+    renameMap(m);
+  });
+  item.querySelector('.map-del').addEventListener('click', function (e) {
+    e.stopPropagation();
+    deleteMap(m.id);
+  });
+  item.addEventListener('dragstart', function () { ui.draggedMapId = m.id; });
+  item.addEventListener('dragend', function () { ui.draggedMapId = null; });
+  return item;
+}
+
+function quickCreateMapInFolder(folderId) {
+  var map = createMap('New Mind Map', folderId);
+  state.maps.push(map);
+  state.activeMapId = map.id;
+  if (folderId) { ui.openFolders[folderId] = true; }
+  persistNow();
+  ui.selectedIds = [];
+  ui.pan = { x: 0, y: 0 };
+  ui.zoom = 1;
+  resetHistoryForActiveMap();
+  centerOnRoot();
+  renderAll();
+  renameMap(map); // immediately prompt for a real name
+}
 
   function renderTopbar() {
     var map = getActiveMap();
@@ -805,15 +895,20 @@
   }
 
   /* ---------------- FOLDERS / MAPS MGMT ---------------- */
-  function createFolder(name) {
-    state.folders.push({ id: uid(), name: name });
+  function createFolder(name, parentId) {
+    state.folders.push({ id: uid(), name: name, parentId: parentId || null });
     renderSidebar();
     scheduleSave();
   }
   function deleteFolder(id) {
-    if (!confirm('Delete this folder? Maps inside will move to Unfiled.')) { return; }
-    state.maps.forEach(function (m) { if (m.folderId === id) { m.folderId = null; } });
+    if (!confirm('Delete this folder? Its maps and subfolders will move up one level.')) { return; }
+    var folder = state.folders.find(function (f) { return f.id === id; });
+    var upTo = folder ? folder.parentId : null;
+
+    state.maps.forEach(function (m) { if (m.folderId === id) { m.folderId = upTo; } });
+    state.folders.forEach(function (f) { if (f.parentId === id) { f.parentId = upTo; } });
     state.folders = state.folders.filter(function (f) { return f.id !== id; });
+
     renderSidebar();
     scheduleSave();
   }
@@ -1554,6 +1649,8 @@
 
     var newFolderBtn = $('newFolderBtn');
     if (newFolderBtn) { newFolderBtn.addEventListener('click', function () {
+      pendingFolderParentId = null; // top-level toolbar button always creates a top-level folder
+      var t = $('folderModalTitle'); if (t) { t.textContent = 'New Folder'; }
       if (els.folderNameInput) { els.folderNameInput.value = ''; }
       showModal('folderModal');
       setTimeout(function () { if (els.folderNameInput) { els.folderNameInput.focus(); } }, 0);
@@ -1561,7 +1658,8 @@
     var folderCreateBtn = $('folderCreateBtn');
     if (folderCreateBtn) { folderCreateBtn.addEventListener('click', function () {
       var name = els.folderNameInput ? els.folderNameInput.value.trim() : '';
-      if (name) { createFolder(name); }
+      if (name) { createFolder(name, pendingFolderParentId); }
+      pendingFolderParentId = null;
       hideModal('folderModal');
     }); }
     var folderCancelBtn = $('folderCancelBtn');

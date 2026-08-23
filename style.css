@@ -159,6 +159,24 @@ button, input, textarea, select {
   padding-left: 14px;
   gap: 2px;
 }
+.folder-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.folder-head:hover .folder-head-actions { opacity: 1; }
+.folder-head-actions .item-rename-icon,
+.folder-head-actions .item-add-icon,
+.folder-head-actions .folder-del {
+  font-size: 11px;
+  padding: 2px 4px;
+}
+.item-add-icon svg { width: 13px; height: 13px; }
+.item-add-icon:hover { color: var(--accent); background: var(--bg-card-hover); }
+
+.folder-group.nested { margin-left: 14px; border-left: 1px dashed var(--border-color); padding-left: 6px; }
 .map-item {
   display: flex; align-items: center; gap: 6px;
   padding: 7px 8px;
