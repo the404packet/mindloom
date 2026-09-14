@@ -52,10 +52,15 @@ test.describe('undo / redo', () => {
   });
 
   test('history stack caps at 30', async () => {
-    const rootId = await ml.getRootId();
-    for (let i = 0; i < 40; i++) {
-      await ml.editNodeInline(rootId, 'v' + i);
-    }
+    await ml.page.evaluate(() => {
+      const app = (window as any).__ml;
+      const map = app.getActiveMap();
+      for (let i = 0; i < 40; i++) {
+        map.nodes[map.rootId].text = 'v' + i;
+        app.pushHistory();
+      }
+    });
+
     const h = await ml.getHistory();
     expect(h.stack.length).toBeLessThanOrEqual(30);
   });

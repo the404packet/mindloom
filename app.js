@@ -2162,6 +2162,7 @@ async function exportUnfiledAsZip() {
         clamp, escapeHtml, uid,
         // history
         getHistory:      () => ({ stack: history.stack.slice(), index: history.index }),
+        pushHistory:     () => pushHistory(),  
         // ui internals
         getUi:           () => ui,
       };
