@@ -56,6 +56,8 @@ import {
 
 import { showModal, hideModal } from './modals.js';
 
+import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
+
 (function () {
   'use strict';
 
@@ -735,6 +737,11 @@ import { showModal, hideModal } from './modals.js';
       });
     }
 
+    var tourBtn = $('tourBtn');
+    if (tourBtn) {
+      tourBtn.addEventListener('click', function () { startTour(); });
+    }
+
     var tbAddSub = $('tbAddSub');
     if (tbAddSub) { tbAddSub.addEventListener('click', addSubtopicAction); }
     var tbAddSibling = $('tbAddSibling');
@@ -1128,6 +1135,10 @@ window.addEventListener('keydown', function (e) {
     setupKeyboard();
     wireUI();
     renderAll();
+
+    if (shouldAutoStartTour()) {
+      setTimeout(promptForTour, 500);
+    }
 
     if (window.lucide) { lucide.createIcons(); }
 
