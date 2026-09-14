@@ -2,59 +2,59 @@ import {
   STORAGE_KEY, SAVE_DEBOUNCE_MS, HISTORY_CAP,
   LEVEL_V_GAP, LEVEL_H_GAP, ZOOM_MIN, ZOOM_MAX,
   DEFAULT_NODE_W, DEFAULT_NODE_H, MIN_NODE_GAP,
-} from './src/constants.js';
+} from './constants.js';
 
 import {
   uid, $, clamp, deepClone, escapeHtml,
   loadImage, roundRectPath,
   triggerBlobDownload, sanitizeFilename, uniqueFilename,
-} from './src/utils.js';
+} from './utils.js';
 
 import {
   COLOR_PRESETS, COLOR_NAME_TO_HEX, resolveNodeColor,
-} from './src/colors.js';
+} from './colors.js';
 
 import {
   computeLayout, visibleNodeIds, levelOf,
   nodeSpan, subtreeSpan,
-} from './src/layout.js';
+} from './layout.js';
 
 import {
   state, ui, history,
   loadState, persistNow, scheduleSave,
-} from './src/state.js';
+} from './state.js';
 
 import {
   createNode, createMap, getMap, getActiveMap,
   addChildNode, addSiblingNode, collectSubtreeIds,
   deleteNodeOrphanChildren, deleteNodeBranch,
-} from './src/model.js';
+} from './model.js';
 
 import {
   snapshotMap, pushHistory, resetHistoryForActiveMap,
   applySnapshot, undoStep, redoStep,
-} from './src/history.js';
+} from './history.js';
 
 import {
   els, cacheEls,
   setRenderHandlers,
   renderAll, renderCanvas, renderSidebar, renderTopbar,
   applyTransform, updateToolbarState, centerOnRoot,
-} from './src/render.js';
+} from './render.js';
 
 import {
   exportMapJson, importMapJson, importZipFile,
   exportFolderAsZip, exportUnfiledAsZip, exportPng,
-} from './src/export.js';
+} from './export.js';
 
 import {
   openNotesDrawer, closeNotesDrawer,
   showWriteTab, showPreviewTab, saveNotesFromDrawer,
   openCodeModal, closeCodeModal, saveCodeModal,
   openLinkModal,
-} from './src/notes.js';
+} from './notes.js';
 
-import { showModal, hideModal } from './src/modals.js';
+import { showModal, hideModal } from './modals.js';
 
 (function () {
   'use strict';

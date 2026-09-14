@@ -44,7 +44,7 @@ export async function loadApp(): Promise<any> {
   // ---- import the app; its init() runs synchronously on import ----
   // jsdom's document.readyState is 'complete' by the time we're here,
   // so app.js calls init() immediately and sets window.__ml.
-  await import(path.resolve(__dirname, '../../../app.js'));
+ await import(path.resolve(__dirname, '../../../src/main.js'));
 
   // give any microtasks a chance
   await Promise.resolve();
