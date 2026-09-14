@@ -1681,35 +1681,106 @@ async function exportUnfiledAsZip() {
   await buildAndDownloadZip([], scopedMaps, 'Unfiled', null);
 }
 
-  function exportPng() {
-    var map = getActiveMap();
-    if (!map || !map.rootId) { return; }
-    var positions = computeLayout(map);
-    var visible = visibleNodeIds(map);
-    var visibleSet = {};
-    visible.forEach(function (id) { visibleSet[id] = true; });
+  function loadImage(src) {
+  return new Promise(function (resolve, reject) {
+    var img = new Image();
+    img.onload = function () { resolve(img); };
+    img.onerror = function () { reject(new Error('Failed to load ' + src)); };
+    img.src = src;
+  });
+}
 
-    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    visible.forEach(function (id) {
-      var p = positions[id];
-      if (!p) { return; }
-      var w = 140, h = 50;
-      minX = Math.min(minX, p.x - w); maxX = Math.max(maxX, p.x + w);
-      minY = Math.min(minY, p.y - h); maxY = Math.max(maxY, p.y + h);
-    });
-    if (!isFinite(minX)) { return; }
-    var pad = 60;
-    var width = (maxX - minX) + pad * 2;
-    var height = (maxY - minY) + pad * 2;
-    var offX = -minX + pad, offY = -minY + pad;
+function exportPng() {
+  var map = getActiveMap();
+  if (!map || !map.rootId) { return; }
 
+  // ---- compute map bounds ----
+  var positions = computeLayout(map);
+  var visible = visibleNodeIds(map);
+  var visibleSet = {};
+  visible.forEach(function (id) { visibleSet[id] = true; });
+
+  var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  visible.forEach(function (id) {
+    var p = positions[id];
+    if (!p) { return; }
+    var w = 140, h = 50;
+    minX = Math.min(minX, p.x - w); maxX = Math.max(maxX, p.x + w);
+    minY = Math.min(minY, p.y - h); maxY = Math.max(maxY, p.y + h);
+  });
+  if (!isFinite(minX)) { return; }
+
+  // ---- canvas geometry: header + map ----
+  var PAD = 60;
+  var HEADER_H = 80;
+  var mapW = maxX - minX;
+  var mapH = maxY - minY;
+  var width  = mapW + PAD * 2;
+  var height = HEADER_H + PAD + mapH + PAD;
+  var offX = -minX + PAD;
+  var offY = HEADER_H + PAD - minY;
+
+  // ---- load logo + fonts, then draw ----
+  var logoPromise  = loadImage('banner.png').catch(function () { return null; });
+  var fontsPromise = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+
+  Promise.all([logoPromise, fontsPromise]).then(function (results) {
+    drawPng(results[0]);
+  });
+
+  function drawPng(logoImg) {
     var canvas = document.createElement('canvas');
     canvas.width = width; canvas.height = height;
     var ctx = canvas.getContext('2d');
+
+    // ---- background ----
     ctx.fillStyle = '#09090b';
     ctx.fillRect(0, 0, width, height);
 
-    // connections
+    // ---- header band ----
+    var headerGrad = ctx.createLinearGradient(0, 0, 0, HEADER_H);
+    headerGrad.addColorStop(0, 'rgba(139,92,246,0.14)');
+    headerGrad.addColorStop(1, 'rgba(139,92,246,0.0)');
+    ctx.fillStyle = headerGrad;
+    ctx.fillRect(0, 0, width, HEADER_H);
+    ctx.strokeStyle = 'rgba(139,92,246,0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, HEADER_H + 0.5);
+    ctx.lineTo(width, HEADER_H + 0.5);
+    ctx.stroke();
+
+    // ---- logo (top-left) ----
+    var logoPadX = 28;
+    var logoPadY = 18;
+    var logoMaxH = HEADER_H - logoPadY * 2;
+    var logoRightEdge = logoPadX;
+
+    if (logoImg) {
+      var aspect = logoImg.width / logoImg.height;
+      var lh = logoMaxH;
+      var lw = lh * aspect;
+      var maxLogoW = Math.min(width * 0.42, 320);
+      if (lw > maxLogoW) {
+        lw = maxLogoW;
+        lh = lw / aspect;
+        logoPadY = (HEADER_H - lh) / 2;
+      }
+      ctx.drawImage(logoImg, logoPadX, logoPadY, lw, lh);
+      logoRightEdge = logoPadX + lw;
+    }
+
+    // ---- map name (right of logo) ----
+    var textX = logoRightEdge + 22;
+    if (textX > width - 220) { textX = logoPadX; }
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f4f4f5';
+    ctx.font = '700 26px Outfit, system-ui, -apple-system, sans-serif';
+    ctx.fillText(map.name || 'Untitled Map', textX, HEADER_H / 2);
+
+    // ---- connections ----
     ctx.strokeStyle = 'rgba(139,92,246,0.55)';
     visible.forEach(function (id) {
       var node = map.nodes[id];
@@ -1734,6 +1805,7 @@ async function exportUnfiledAsZip() {
     });
     ctx.setLineDash([]);
 
+    // ---- nodes ----
     var colorMap = {
       default: null, red: '#ef4444', orange: '#f97316', green: '#22c55e', slate: '#64748b'
     };
@@ -1755,7 +1827,8 @@ async function exportUnfiledAsZip() {
       roundRectPath(ctx, rx, ry, boxW, boxH, radius);
       if (lvl === 0) {
         var grad = ctx.createLinearGradient(rx, ry, rx + boxW, ry + boxH);
-        grad.addColorStop(0, '#7c3aed'); grad.addColorStop(1, '#a855f7');
+        grad.addColorStop(0, '#7c3aed');
+        grad.addColorStop(1, '#a855f7');
         ctx.fillStyle = grad;
       } else if (node.color && colorMap[node.color]) {
         ctx.fillStyle = 'rgba(24,24,27,0.9)';
@@ -1764,7 +1837,9 @@ async function exportUnfiledAsZip() {
       }
       ctx.fill();
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = node.color && colorMap[node.color] ? colorMap[node.color] : (lvl === 0 ? 'transparent' : '#27272a');
+      ctx.strokeStyle = node.color && colorMap[node.color]
+        ? colorMap[node.color]
+        : (lvl === 0 ? 'transparent' : '#27272a');
       if (ctx.strokeStyle !== 'transparent') { ctx.stroke(); }
 
       ctx.fillStyle = lvl === 0 ? '#ffffff' : '#f4f4f5';
@@ -1773,6 +1848,7 @@ async function exportUnfiledAsZip() {
       ctx.fillText(node.text || '', x, y);
     });
 
+    // ---- download ----
     canvas.toBlob(function (blob) {
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
@@ -1784,6 +1860,7 @@ async function exportUnfiledAsZip() {
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     });
   }
+}
 
   function roundRectPath(ctx, x, y, w, h, r) {
     ctx.moveTo(x + r, y);
