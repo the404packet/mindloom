@@ -450,3 +450,13 @@ export function updateToolbarState() {
   if (undoBtn) { undoBtn.style.opacity = history.index > 0 ? '1' : '0.4'; }
   if (redoBtn) { redoBtn.style.opacity = history.index < history.stack.length - 1 ? '1' : '0.4'; }
 }
+
+export function centerOnRoot() {
+  var viewport = els.canvasViewport;
+  if (!viewport) { return; }
+  var rect = viewport.getBoundingClientRect();
+  ui.pan.x = rect.width / 2;
+  ui.pan.y = rect.height / 2;
+  ui.zoom = 1;
+  applyTransform();
+}
