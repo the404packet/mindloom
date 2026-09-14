@@ -1,0 +1,58 @@
+/* ============================================================
+   topbar.css — top bar, search, undo/redo
+   ============================================================ */
+
+#topbar {
+  height: 52px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-sidebar);
+  z-index: 20;
+}
+
+.icon-btn {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  width: 32px; height: 32px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+}
+.icon-btn:hover { background: var(--bg-card); border-color: var(--accent); }
+
+.map-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-box {
+  display: flex; align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  padding: 0 10px;
+  height: 32px;
+}
+.search-box input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  width: 170px;
+}
+.search-count { font-size: 11px; color: var(--text-muted); margin-left: 6px; white-space: nowrap; }
