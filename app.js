@@ -39,6 +39,7 @@
     deleteTargetNodeId: null,
     draggedMapId: null,
     expandedNodes: new Set(),
+    pendingNewNodeId: null,
   };
 
   var history = { stack: [], index: -1 };
@@ -807,9 +808,14 @@ function quickCreateMapInFolder(folderId) {
 
   /* ---------------- SELECTION ---------------- */
   function selectOnly(id) {
+    // Already the sole selection and nothing else to reset → skip
+    if (ui.selectedIds.length === 1 && ui.selectedIds[0] === id && ui.expandedNodes.size === 0) {
+      return;
+    }
     ui.expandedNodes.clear();
     ui.selectedIds = id ? [id] : [];
-    renderCanvas(); updateToolbarState();
+    renderCanvas();
+    updateToolbarState();
   }
   function toggleSelect(id) {
     ui.expandedNodes.clear();
@@ -831,13 +837,28 @@ function quickCreateMapInFolder(folderId) {
     if (!map || !map.nodes[id]) { ui.editingId = null; return; }
     map.nodes[id].text = text.trim();
     ui.editingId = null;
-    pushHistory();
+    ui.pendingNewNodeId = null;       // ← clear the flag
+    pushHistory();                    // ← the only push for the whole add+type action
     renderCanvas();
     scheduleSave();
   }
+
   function cancelEdit() {
+    var map = getActiveMap();
+    // If we were editing a freshly-created node, remove it so Escape doesn't
+    // leave an orphan empty node behind.
+    if (ui.pendingNewNodeId && map && map.nodes[ui.pendingNewNodeId]) {
+      var n = map.nodes[ui.pendingNewNodeId];
+      if (n.id !== map.rootId) {
+        deleteNodeBranch(map, n.id);
+        ui.selectedIds = ui.selectedIds.filter(function (x) { return x !== n.id; });
+      }
+    }
+    ui.pendingNewNodeId = null;
     ui.editingId = null;
     renderCanvas();
+    updateToolbarState();
+    scheduleSave();
   }
 
   /* ---------------- ACTIONS ---------------- */
@@ -848,10 +869,11 @@ function quickCreateMapInFolder(folderId) {
     if (map.nodes[parentId] && map.nodes[parentId].collapsed) { map.nodes[parentId].collapsed = false; }
     var node = addChildNode(map, parentId, '');
     ui.selectedIds = [node.id];
-    pushHistory();
+    ui.pendingNewNodeId = node.id;    // ← track so commitEdit pushes history once
     renderCanvas();
     startEdit(node.id);
     scheduleSave();
+    // NOTE: no pushHistory() here — commitEdit will push the single history entry
   }
   function addSiblingAction() {
     var map = getActiveMap();
@@ -859,10 +881,11 @@ function quickCreateMapInFolder(folderId) {
     var refId = ui.selectedIds[ui.selectedIds.length - 1];
     var node = addSiblingNode(map, refId, '');
     ui.selectedIds = [node.id];
-    pushHistory();
+    ui.pendingNewNodeId = node.id;    // ← track
     renderCanvas();
     startEdit(node.id);
     scheduleSave();
+    // NOTE: no pushHistory() here either
   }
   function deleteAction() {
     var map = getActiveMap();
@@ -1340,7 +1363,11 @@ function quickCreateMapInFolder(folderId) {
     ui.notesNodeId = id;
     if (els.notesTitleInput) { els.notesTitleInput.value = node.text; }
     if (els.notesTextarea) { els.notesTextarea.value = node.notes || ''; }
-    showPreviewTab();
+    if (node.notes && node.notes.trim()) {
+      showPreviewTab();                 // has content → show rendered
+    } else {
+      showWriteTab();                   // empty → show editor (the fix)
+    }
     if (els.notesDrawer) { els.notesDrawer.classList.add('open'); }
   }
   function closeNotesDrawer() {
@@ -1362,9 +1389,16 @@ function quickCreateMapInFolder(folderId) {
     if (els.notesPreview) {
       els.notesPreview.hidden = false;
       var raw = els.notesTextarea ? els.notesTextarea.value : '';
+      var html;
       try {
-        els.notesPreview.innerHTML = (window.marked && window.marked.parse) ? window.marked.parse(raw) : escapeHtml(raw);
+        html = (window.marked && window.marked.parse) ? window.marked.parse(raw) : escapeHtml(raw);
       } catch (e) {
+        html = escapeHtml(raw);
+      }
+      if (window.DOMPurify && window.DOMPurify.sanitize) {
+        els.notesPreview.innerHTML = window.DOMPurify.sanitize(html);
+      } else {
+        // No sanitizer available — refuse to render HTML at all rather than risk XSS.
         els.notesPreview.textContent = raw;
       }
     }
@@ -2107,6 +2141,32 @@ async function exportUnfiledAsZip() {
 
   function init() {
     cacheEls();
+
+    if (new URLSearchParams(location.search).has('test')) {
+      window.__ml = {
+        // state
+        getState:        () => state,
+        setState:        (s) => { state = s; },
+        getActiveMap:    () => getActiveMap(),
+        getMap:          (id) => getMap(id),
+        // pure functions
+        computeLayout:   (m) => computeLayout(m),
+        visibleNodeIds:  (m) => visibleNodeIds(m),
+        collectSubtreeIds,
+        deleteNodeBranch,
+        deleteNodeOrphanChildren,
+        snapshotMap,
+        applySnapshot,
+        subtreeSpan,
+        levelOf,
+        clamp, escapeHtml, uid,
+        // history
+        getHistory:      () => ({ stack: history.stack.slice(), index: history.index }),
+        // ui internals
+        getUi:           () => ui,
+      };
+    }
+
     var saved = loadState();
     if (saved) {
       state = saved;

@@ -1,0 +1,20 @@
+{
+  "name": "mindloom",
+  "private": true,
+  "scripts": {
+    "serve": "serve -l 4173 .",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
+    "test:unit": "vitest run",
+    "test": "npm run test:unit && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.5.1",
+    "jsdom": "^29.1.1",
+    "serve": "^14.2.6",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11"
+  }
+}
