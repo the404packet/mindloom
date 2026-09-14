@@ -33,6 +33,8 @@ export const ui = {
   draggedMapId: null,
   expandedNodes: new Set(),
   pendingNewNodeId: null,
+  lastPositions: {},              
+  pendingFolderParentId: null,
 };
 
 export const history = { stack: [], index: -1 };
