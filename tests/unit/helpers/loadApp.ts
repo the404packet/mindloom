@@ -1,31 +1,33 @@
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
-const __dirname  = path.dirname(__filename);
+const __dirname = path.dirname(__filename);
 
 let loaded = false;
+let cached: any = null;
 
 export async function loadApp(): Promise<any> {
-  if (loaded) return (globalThis as any).window.__ml;
+  if (loaded) return cached;
 
-  // minimal DOM with all IDs app.js expects
+  // ---- DOM setup ----
   const ids = [
     'sidebar','folderList','mapTitle','canvasViewport','canvasWorld','nodesLayer',
     'connectionsLayer','marqueeBox','toolbar','layoutSelect','notesDrawer',
     'notesTitleInput','notesTextarea','notesPreview','searchInput','searchCount',
     'linkModal','linkMapList','deleteModal','folderModal','folderNameInput',
+    'colorPopover','colorGrid','colorCustomInput',
   ];
   document.body.innerHTML = ids.map(id => `<div id="${id}"></div>`).join('');
-  // required buttons
-  ['tbAddSub','tbAddSibling','tbNotes','tbLink','tbDelete','tbRename','tbCode','undoBtn','redoBtn']
+
+  ['tbAddSub','tbAddSibling','tbNotes','tbLink','tbDelete','tbRename','tbCode','tbColor','undoBtn','redoBtn']
     .forEach(id => {
       const b = document.createElement('button');
-      b.id = id; document.body.appendChild(b);
+      b.id = id;
+      document.body.appendChild(b);
     });
 
-  (window as any).location = new URL('http://localhost/?test=1') as any;
+  // ---- localStorage stub (jsdom's is fine, but this keeps tests isolated) ----
   Object.defineProperty(window, 'localStorage', {
     value: (() => {
       let store: Record<string, string> = {};
@@ -39,10 +41,18 @@ export async function loadApp(): Promise<any> {
     writable: true,
   });
 
-  const src = readFileSync(path.resolve(__dirname, '../../../app.js'), 'utf8');
-  // eslint-disable-next-line no-new-func
-  new Function(src)();
-  // app is IIFE; fires init because readyState !== 'loading'
+  // ---- import the app; its init() runs synchronously on import ----
+  // jsdom's document.readyState is 'complete' by the time we're here,
+  // so app.js calls init() immediately and sets window.__ml.
+  await import(path.resolve(__dirname, '../../../app.js'));
+
+  // give any microtasks a chance
+  await Promise.resolve();
+
+  cached = (globalThis as any).window.__ml;
+  if (!cached) {
+    throw new Error('app.js did not set window.__ml — check that the URL has ?test=1');
+  }
   loaded = true;
-  return (globalThis as any).window.__ml;
+  return cached;
 }

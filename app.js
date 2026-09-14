@@ -1,14 +1,21 @@
+import {
+  STORAGE_KEY, SAVE_DEBOUNCE_MS, HISTORY_CAP,
+  LEVEL_V_GAP, LEVEL_H_GAP, ZOOM_MIN, ZOOM_MAX,
+  DEFAULT_NODE_W, DEFAULT_NODE_H, MIN_NODE_GAP,
+} from './src/constants.js';
+
+import {
+  uid, $, clamp, deepClone, escapeHtml,
+  loadImage, roundRectPath,
+  triggerBlobDownload, sanitizeFilename, uniqueFilename,
+} from './src/utils.js';
+
+import {
+  COLOR_PRESETS, COLOR_NAME_TO_HEX, resolveNodeColor,
+} from './src/colors.js';
+
 (function () {
   'use strict';
-
-  /* ---------------- CONSTANTS ---------------- */
-  var STORAGE_KEY = 'mindloom_state_v1';
-  var SAVE_DEBOUNCE_MS = 400;
-  var HISTORY_CAP = 30;
-  var LEVEL_V_GAP = 120;
-  var LEVEL_H_GAP = 190;
-  var ZOOM_MIN = 0.15;
-  var ZOOM_MAX = 3.5;
 
   /* ---------------- STATE ---------------- */
   var state = {
@@ -44,33 +51,6 @@
 
   var history = { stack: [], index: -1 };
   var saveTimer = null;
-  var COLOR_PRESETS = [
-  '#f43f5e', '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16',
-  '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9', '#3b82f6',
-  '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#64748b'
-];
-
-// Backward compatibility: old saved maps use named colors.
-var COLOR_NAME_TO_HEX = {
-  red: '#ef4444', orange: '#f97316', green: '#22c55e', slate: '#64748b'
-};
-
-function resolveNodeColor(node) {
-  if (!node || !node.color || node.color === 'default') { return null; }
-  return COLOR_NAME_TO_HEX[node.color] || node.color;
-}
-
-  /* ---------------- UTIL ---------------- */
-  function uid() {
-    return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  }
-  function $(id) { return document.getElementById(id); }
-  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
-  function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
-  function escapeHtml(str) {
-    return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
 
   /* ---------------- STORAGE ---------------- */
   function loadState() {
@@ -271,10 +251,6 @@ function resolveNodeColor(node) {
   }
 
   /* ---------------- LAYOUT ---------------- */
-  var DEFAULT_NODE_W = 140;
-  var DEFAULT_NODE_H = 46;
-  var MIN_NODE_GAP = 28;
-
   function nodeSpan(map, id, axis) {
     var node = map.nodes[id];
     var size = node
@@ -1629,30 +1605,6 @@ function collectLinkedMapsClosure(startMapIds) {
   return result;
 }
 
-function triggerBlobDownload(blob, filename) {
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = url; a.download = filename;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-}
-
-function sanitizeFilename(name) {
-  return (name || 'Untitled').replace(/[^a-z0-9\-_ ]/gi, '_').trim() || 'Untitled';
-}
-
-function uniqueFilename(baseName, usedNames) {
-  var safe = sanitizeFilename(baseName);
-  var candidate = safe;
-  var n = 2;
-  while (usedNames[candidate.toLowerCase()]) {
-    candidate = safe + ' (' + n + ')';
-    n++;
-  }
-  usedNames[candidate.toLowerCase()] = true;
-  return candidate;
-}
-
 async function buildAndDownloadZip(scopedFolders, scopedMaps, zipBaseName, rootMapId) {
   if (!window.JSZip) { alert('Zip library not loaded'); return; }
   var mapIds = scopedMaps.map(function (m) { return m.id; });
@@ -1701,15 +1653,6 @@ async function exportFolderAsZip(folder) {
 async function exportUnfiledAsZip() {
   var scopedMaps = state.maps.filter(function (m) { return !m.folderId; });
   await buildAndDownloadZip([], scopedMaps, 'Unfiled', null);
-}
-
-  function loadImage(src) {
-  return new Promise(function (resolve, reject) {
-    var img = new Image();
-    img.onload = function () { resolve(img); };
-    img.onerror = function () { reject(new Error('Failed to load ' + src)); };
-    img.src = src;
-  });
 }
 
 function exportPng() {
@@ -1877,15 +1820,6 @@ ctx.strokeStyle = nodeHex || (lvl === 0 ? 'transparent' : '#27272a');
     });
   }
 }
-
-  function roundRectPath(ctx, x, y, w, h, r) {
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
 
   /* ---------------- KEYBOARD ---------------- */
   function isTypingTarget(e) {
