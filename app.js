@@ -19,73 +19,13 @@ import {
   nodeSpan, subtreeSpan,
 } from './src/layout.js';
 
+import {
+  state, ui, history,
+  loadState, persistNow, scheduleSave,
+} from './src/state.js';
+
 (function () {
   'use strict';
-
-  /* ---------------- STATE ---------------- */
-  var state = {
-    folders: [],   // {id, name}
-    maps: [],      // {id, name, folderId, rootId, nodes:{}, offsets:{}, layout, viewport:{pan,zoom}}
-    activeMapId: null
-  };
-
-  var ui = {
-    selectedIds: [],
-    editingId: null,
-    activeColorTool: null,
-    searchMatches: [],
-    searchIndex: -1,
-    pan: { x: 0, y: 0 },
-    zoom: 1,
-    isPanning: false,
-    panStart: null,
-    isDraggingNode: false,
-    dragMoved: false,
-    dragNodeIds: [],
-    dragStart: null,
-    dragOrigPositions: null,
-    isMarquee: false,
-    marqueeStart: null,
-    openFolders: {},
-    linkTargetNodeId: null,
-    deleteTargetNodeId: null,
-    draggedMapId: null,
-    expandedNodes: new Set(),
-    pendingNewNodeId: null,
-  };
-
-  var history = { stack: [], index: -1 };
-  var saveTimer = null;
-
-  /* ---------------- STORAGE ---------------- */
-  function loadState() {
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) { return null; }
-      var parsed = JSON.parse(raw);
-      if (!parsed || !parsed.maps) { return null; }
-      return parsed;
-    } catch (e) {
-      console.warn('mindloom: failed to parse saved state, starting fresh.', e);
-      return null;
-    }
-  }
-
-  function persistNow() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      console.warn('mindloom: failed to save state.', e);
-    }
-  }
-
-  function scheduleSave() {
-    if (saveTimer) { clearTimeout(saveTimer); }
-    saveTimer = setTimeout(function () {
-      saveTimer = null;
-      persistNow();
-    }, SAVE_DEBOUNCE_MS);
-  }
 
   /* ---------------- MODEL ---------------- */
   function createNode(text, parentId) {
@@ -2141,7 +2081,11 @@ window.addEventListener('keydown', function (e) {
       window.__ml = {
         // state
         getState:        () => state,
-        setState:        (s) => { state = s; },
+        setState: (s) => {
+  state.folders = s.folders || [];
+  state.maps = s.maps || [];
+  state.activeMapId = s.activeMapId ?? null;
+},
         getActiveMap:    () => getActiveMap(),
         getMap:          (id) => getMap(id),
         // pure functions
@@ -2164,26 +2108,22 @@ window.addEventListener('keydown', function (e) {
       };
     }
 
-    var saved = loadState();
-    if (saved) {
-      state = saved;
-      state.folders = state.folders || [];
-      state.maps = state.maps || [];
-      state.maps.forEach(function (m) {
-        m.offsets = m.offsets || {};
-        m.layout = m.layout || 'star';
-        m.viewport = m.viewport || { pan: { x: 0, y: 0 }, zoom: 1 };
-        Object.keys(m.nodes || {}).forEach(function (id) {
-          var n = m.nodes[id];
-          n.color = n.color || 'default';
-          n.notes = n.notes || '';
-          n.children = n.children || [];
-        });
-      });
-      if (!state.activeMapId || !getMap(state.activeMapId)) {
-        state.activeMapId = state.maps.length ? state.maps[0].id : null;
-      }
-    }
+    if (loadState()) {
+  state.maps.forEach(function (m) {
+    m.offsets = m.offsets || {};
+    m.layout = m.layout || 'star';
+    m.viewport = m.viewport || { pan: { x: 0, y: 0 }, zoom: 1 };
+    Object.keys(m.nodes || {}).forEach(function (id) {
+      var n = m.nodes[id];
+      n.color = n.color || 'default';
+      n.notes = n.notes || '';
+      n.children = n.children || [];
+    });
+  });
+  if (!state.activeMapId || !getMap(state.activeMapId)) {
+    state.activeMapId = state.maps.length ? state.maps[0].id : null;
+  }
+}
     if (!state.maps.length) {
       seedStarterMap();
     }
