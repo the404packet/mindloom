@@ -22,3 +22,21 @@ describe('utils', () => {
     expect(set.size).toBe(1000);
   });
 });
+
+// tests/unit/utils.test.ts
+describe('resolveNodeColor', () => {
+  it('returns null for default/empty', () => {
+    expect(ml.resolveNodeColor({ color: 'default' })).toBeNull();
+    expect(ml.resolveNodeColor({ color: null })).toBeNull();
+    expect(ml.resolveNodeColor({})).toBeNull();
+  });
+
+  it('maps legacy names to hex', () => {
+    expect(ml.resolveNodeColor({ color: 'red' })).toBe('#ef4444');
+    expect(ml.resolveNodeColor({ color: 'orange' })).toBe('#f97316');
+  });
+
+  it('passes through hex unchanged', () => {
+    expect(ml.resolveNodeColor({ color: '#a855f7' })).toBe('#a855f7');
+  });
+});

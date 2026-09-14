@@ -44,6 +44,21 @@
 
   var history = { stack: [], index: -1 };
   var saveTimer = null;
+  var COLOR_PRESETS = [
+  '#f43f5e', '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16',
+  '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9', '#3b82f6',
+  '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#64748b'
+];
+
+// Backward compatibility: old saved maps use named colors.
+var COLOR_NAME_TO_HEX = {
+  red: '#ef4444', orange: '#f97316', green: '#22c55e', slate: '#64748b'
+};
+
+function resolveNodeColor(node) {
+  if (!node || !node.color || node.color === 'default') { return null; }
+  return COLOR_NAME_TO_HEX[node.color] || node.color;
+}
 
   /* ---------------- UTIL ---------------- */
   function uid() {
@@ -388,6 +403,9 @@
     els.deleteModal = $('deleteModal');
     els.folderModal = $('folderModal');
     els.folderNameInput = $('folderNameInput');
+    els.colorPopover = $('colorPopover');
+    els.colorGrid = $('colorGrid');
+    els.colorCustomInput = $('colorCustomInput');
   }
 
   function renderAll() {
@@ -658,7 +676,11 @@ function quickCreateMapInFolder(folderId) {
       el.dataset.id = id;
       el.style.left = pos.x + 'px';
       el.style.top = pos.y + 'px';
-      if (node.color && node.color !== 'default') { el.dataset.color = node.color; }
+      var hex = resolveNodeColor(node);
+      if (hex) {
+        el.dataset.color = '1';
+        el.style.setProperty('--node-color', hex);
+      }
       if (node.linkedMapId) { el.classList.add('linked'); }
       if (ui.selectedIds.indexOf(id) > -1) { el.classList.add('selected'); }
       if (ui.searchMatches.indexOf(id) > -1) { el.classList.add('match-pulse'); }
@@ -1805,11 +1827,6 @@ function exportPng() {
     });
     ctx.setLineDash([]);
 
-    // ---- nodes ----
-    var colorMap = {
-      default: null, red: '#ef4444', orange: '#f97316', green: '#22c55e', slate: '#64748b'
-    };
-
     visible.forEach(function (id) {
       var node = map.nodes[id];
       var p = positions[id];
@@ -1830,16 +1847,15 @@ function exportPng() {
         grad.addColorStop(0, '#7c3aed');
         grad.addColorStop(1, '#a855f7');
         ctx.fillStyle = grad;
-      } else if (node.color && colorMap[node.color]) {
-        ctx.fillStyle = 'rgba(24,24,27,0.9)';
-      } else {
-        ctx.fillStyle = '#18181b';
-      }
+      } else if (nodeHex) {
+  ctx.fillStyle = 'rgba(24,24,27,0.9)';
+} else {
+  ctx.fillStyle = '#18181b';
+}
       ctx.fill();
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = node.color && colorMap[node.color]
-        ? colorMap[node.color]
-        : (lvl === 0 ? 'transparent' : '#27272a');
+      var nodeHex = resolveNodeColor(node);
+ctx.strokeStyle = nodeHex || (lvl === 0 ? 'transparent' : '#27272a');
       if (ctx.strokeStyle !== 'transparent') { ctx.stroke(); }
 
       ctx.fillStyle = lvl === 0 ? '#ffffff' : '#f4f4f5';
@@ -2010,9 +2026,87 @@ function exportPng() {
       });
     }
 
-    document.querySelectorAll('.color-dot').forEach(function (dot) {
-      dot.addEventListener('click', function () { applyColorToSelection(dot.dataset.color); });
+    function buildColorGrid() {
+  if (!els.colorGrid) { return; }
+  els.colorGrid.innerHTML = '';
+  COLOR_PRESETS.forEach(function (hex) {
+    var b = document.createElement('button');
+    b.className = 'color-swatch';
+    b.type = 'button';
+    b.style.background = hex;
+    b.title = hex;
+    b.addEventListener('click', function () {
+      applyColorToSelection(hex);
+      hideColorPopover();
     });
+    els.colorGrid.appendChild(b);
+  });
+
+  var def = document.createElement('button');
+  def.className = 'color-swatch color-swatch-default';
+  def.type = 'button';
+  def.title = 'Reset to default';
+  def.textContent = '×';
+  def.addEventListener('click', function () {
+    applyColorToSelection('default');
+    hideColorPopover();
+  });
+  els.colorGrid.appendChild(def);
+}
+
+function showColorPopover() {
+  if (!els.colorPopover) { return; }
+  els.colorPopover.hidden = false;
+
+  // Position above the toolbar button
+  var btn = $('tbColor');
+  if (!btn) { return; }
+  var r = btn.getBoundingClientRect();
+  var popW = 254;
+  var left = r.left + r.width / 2 - popW / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - popW - 8));
+  els.colorPopover.style.left = left + 'px';
+  els.colorPopover.style.bottom = (window.innerHeight - r.top + 10) + 'px';
+}
+
+function hideColorPopover() {
+  if (els.colorPopover) { els.colorPopover.hidden = true; }
+}
+
+buildColorGrid();
+
+var tbColorBtn = $('tbColor');
+if (tbColorBtn) {
+  tbColorBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (els.colorPopover && els.colorPopover.hidden) {
+      showColorPopover();
+    } else {
+      hideColorPopover();
+    }
+  });
+}
+
+if (els.colorCustomInput) {
+  els.colorCustomInput.addEventListener('input', function () {
+    if (ui.selectedIds.length) { applyColorToSelection(els.colorCustomInput.value); }
+  });
+  els.colorCustomInput.addEventListener('click', function (e) { e.stopPropagation(); });
+}
+
+document.addEventListener('click', function (e) {
+  if (!els.colorPopover || els.colorPopover.hidden) { return; }
+  if (els.colorPopover.contains(e.target)) { return; }
+  if (e.target === tbColorBtn || tbColorBtn.contains(e.target)) { return; }
+  hideColorPopover();
+});
+
+// Also hide when Escape is pressed and no node is being edited
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && els.colorPopover && !els.colorPopover.hidden) {
+    hideColorPopover();
+  }
+});
 
     var notesCloseBtn = $('notesCloseBtn');
     if (notesCloseBtn) { notesCloseBtn.addEventListener('click', function () { saveNotesFromDrawer(); closeNotesDrawer(); }); }
@@ -2242,6 +2336,7 @@ function exportPng() {
         pushHistory:     () => pushHistory(),  
         // ui internals
         getUi:           () => ui,
+        resolveNodeColor,   
       };
     }
 

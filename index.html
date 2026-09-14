@@ -94,13 +94,9 @@
         <option value="right">Right-facing Tree</option>
       </select>
       <div class="tb-divider"></div>
-      <div class="color-dots" id="colorDots" title="Color selected node(s)">
-        <button class="color-dot" data-color="default" style="background:#52525b" title="Default color"></button>
-        <button class="color-dot" data-color="red" style="background:#ef4444" title="Red"></button>
-        <button class="color-dot" data-color="orange" style="background:#f97316" title="Orange"></button>
-        <button class="color-dot" data-color="green" style="background:#22c55e" title="Green"></button>
-        <button class="color-dot" data-color="slate" style="background:#64748b" title="Slate"></button>
-      </div>
+      <button id="tbColor" class="tb-btn" title="Change node color">
+        <i data-lucide="palette"></i> Color
+      </button>
       <div class="tb-divider"></div>
       <button id="tbNotes" class="tb-btn" title="Open notes drawer">
         <i data-lucide="sticky-note"></i> Notes
@@ -222,6 +218,14 @@
     </div>
   </div>
 
+</div>
+
+<div id="colorPopover" class="color-popover" hidden>
+  <div class="color-grid" id="colorGrid"></div>
+  <div class="color-custom-row">
+    <label for="colorCustomInput">Custom</label>
+    <input type="color" id="colorCustomInput" value="#8b5cf6">
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>

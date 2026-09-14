@@ -410,10 +410,75 @@ button, input, textarea, select {
   50% { box-shadow: 0 0 0 6px rgba(34,197,94,0.15); }
 }
 
-.mm-node[data-color="red"] { background: rgba(239,68,68,0.16); border-color: #ef4444; }
-.mm-node[data-color="orange"] { background: rgba(249,115,22,0.16); border-color: #f97316; }
-.mm-node[data-color="green"] { background: rgba(34,197,94,0.16); border-color: #22c55e; }
-.mm-node[data-color="slate"] { background: rgba(100,116,139,0.2); border-color: #64748b; }
+/* ---- Node color (driven by --node-color CSS variable) ---- */
+.mm-node[data-color] {
+  border-color: var(--node-color) !important;
+  background: color-mix(in srgb, var(--node-color) 14%, var(--bg-card));
+}
+.mm-node[data-color]:hover {
+  background: color-mix(in srgb, var(--node-color) 22%, var(--bg-card));
+}
+.mm-node.level-0[data-color] {
+  background: color-mix(in srgb, var(--node-color) 85%, #000);
+}
+
+/* ---- Color popover ---- */
+.color-popover {
+  position: fixed;
+  z-index: 100;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: var(--shadow-lg);
+  width: 254px;
+}
+.color-popover[hidden] { display: none; }
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.color-swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255,255,255,0.1);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+.color-swatch:hover { transform: scale(1.18); border-color: #fff; }
+.color-swatch-default {
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.color-custom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.color-custom-row input[type="color"] {
+  width: 42px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
 
 .mm-node .node-edit-input {
   background: transparent;
