@@ -4,7 +4,9 @@ import { freshPage, MindloomPage } from './helpers/MindloomPage';
 
 test.describe('color picker', () => {
   let ml: MindloomPage;
-  test.beforeEach(async ({ page }) => { ml = await freshPage(page); });
+  test.beforeEach(async ({ page }) => {
+    ml = await freshPage(page);
+  });
 
   test('opens popover and shows 19 swatches', async ({ page }) => {
     await ml.clickNode(await ml.getRootId());
@@ -50,20 +52,20 @@ test.describe('color picker', () => {
   });
 
   test('legacy named color still renders as correct hex', async ({ page }) => {
-  const rootId = await ml.getRootId();
+    const rootId = await ml.getRootId();
 
-  // Write the legacy color into state AND persist it, then reload.
-  await page.evaluate((id) => {
-    const app = (window as any).__ml;
-    const map = app.getActiveMap();
-    map.nodes[id].color = 'red';
-    localStorage.setItem('mindloom_state_v1', JSON.stringify(app.getState()));
-  }, rootId);
+    // Write the legacy color into state AND persist it, then reload.
+    await page.evaluate((id) => {
+      const app = (window as any).__ml;
+      const map = app.getActiveMap();
+      map.nodes[id].color = 'red';
+      localStorage.setItem('mindloom_state_v1', JSON.stringify(app.getState()));
+    }, rootId);
 
-  await page.reload();
-  await ml.root().waitFor();
+    await page.reload();
+    await ml.root().waitFor();
 
-  const hex = await ml.node(rootId).evaluate(el => el.style.getPropertyValue('--node-color'));
-  expect(hex.trim()).toBe('#ef4444');
-});
+    const hex = await ml.node(rootId).evaluate((el) => el.style.getPropertyValue('--node-color'));
+    expect(hex.trim()).toBe('#ef4444');
+  });
 });

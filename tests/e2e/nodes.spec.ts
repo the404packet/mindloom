@@ -5,7 +5,9 @@ import { freshPage, MindloomPage } from './helpers/MindloomPage';
 test.describe('node CRUD', () => {
   let ml: MindloomPage;
 
-  test.beforeEach(async ({ page }) => { ml = await freshPage(page); });
+  test.beforeEach(async ({ page }) => {
+    ml = await freshPage(page);
+  });
 
   test('adds a subtopic via toolbar', async () => {
     const before = (await ml.getActiveMap()).nodes;
@@ -122,7 +124,7 @@ test.describe('node CRUD', () => {
     await ml.page.keyboard.press('Enter');
 
     const parentId = (await ml.findNodeIdByText('Parent'))!;
-    const grandId  = (await ml.findNodeIdByText('Grand'))!;
+    const grandId = (await ml.findNodeIdByText('Grand'))!;
     expect(parentId).toBeTruthy();
     expect(grandId).toBeTruthy();
 
@@ -148,7 +150,7 @@ test.describe('node CRUD', () => {
     await ml.page.keyboard.press('Enter');
 
     const parentId = (await ml.findNodeIdByText('Parent'))!;
-    const grandId  = (await ml.findNodeIdByText('Grand'))!;
+    const grandId = (await ml.findNodeIdByText('Grand'))!;
     expect(parentId).toBeTruthy();
     expect(grandId).toBeTruthy();
 

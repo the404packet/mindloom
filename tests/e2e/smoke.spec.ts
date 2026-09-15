@@ -4,8 +4,10 @@ import { freshPage } from './helpers/MindloomPage';
 test.describe('smoke', () => {
   test('loads without console errors', async ({ page }) => {
     const errors: string[] = [];
-    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    page.on('pageerror', (e) => errors.push(e.message));
 
     await freshPage(page);
     expect(errors, errors.join('\n')).toEqual([]);

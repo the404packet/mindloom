@@ -1,252 +1,297 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>mindloom | Mind Mapping</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/atom-one-dark.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1/dist/driver.css">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mindloom | Mind Mapping</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/atom-one-dark.min.css"
+    />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1/dist/driver.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
 
-<link rel="stylesheet" href="styles/base.css">
-<link rel="stylesheet" href="styles/sidebar.css">
-<link rel="stylesheet" href="styles/topbar.css">
-<link rel="stylesheet" href="styles/canvas.css">
-<link rel="stylesheet" href="styles/nodes.css">
-<link rel="stylesheet" href="styles/toolbar.css">
-<link rel="stylesheet" href="styles/popovers.css">
-<link rel="stylesheet" href="styles/notes.css">
-<link rel="stylesheet" href="styles/modals.css">
-<link rel="stylesheet" href="styles/tour.css">
-</head>
-<body>
-
-<div id="app">
-
-  <!-- SIDEBAR -->
-  <aside id="sidebar">
-    <div class="sidebar-header">
-      <div class="brand">
-        <img src="banner.png" alt="mindloom logo" class="brand-logo">
-      </div>
-      <button id="newMapBtn" class="btn-primary" title="Create new mindmap (Ctrl+N)">
-        <i data-lucide="plus"></i> New Map
-      </button>
-    </div>
-
-    <div class="sidebar-actions">
-      <button id="newFolderBtn" class="btn-ghost" title="Create new folder">
-        <i data-lucide="folder-plus"></i> New Folder
-      </button>
-      <div class="import-export-row">
-        <button id="importBtn" class="btn-ghost" title="Import mindmap from JSON">
-          <i data-lucide="upload"></i> Import
-        </button>
-        <button id="exportBtn" class="btn-ghost" title="Export mindmap as JSON">
-          <i data-lucide="download"></i> Export
-        </button>
-        <button id="exportPngBtn" class="btn-ghost" title="Export mindmap as PNG image">
-          <i data-lucide="image"></i> PNG
-        </button>
-      </div>
-      <input type="file" id="importFile" accept=".json,.zip" hidden>
-    </div>
-
-    <div id="folderList" class="folder-list"></div>
-
-    <div class="sidebar-footer">
-      Made with ❤️ by
-      <a href="https://github.com/the404packet" target="_blank" rel="noopener noreferrer" class="author-link">Somanshu Mahajan</a>
-    </div>
-  </aside>
-
-  <!-- CANVAS WORKSPACE -->
-  <main id="workspace">
-    <div id="topbar">
-      <button id="sidebarToggle" class="icon-btn" title="Toggle sidebar">
-        <i data-lucide="panel-left"></i>
-      </button>
-      <div id="mapTitle" class="map-title">Untitled Map</div>
-      <div class="topbar-right">
-        <button id="tourBtn" class="icon-btn" title="Take a tour">
-          <i data-lucide="circle-help"></i>
-        </button>
-        <div id="searchBox" class="search-box">
-          <input type="text" id="searchInput" placeholder="Search nodes… (Ctrl+F)" title="Search nodes (Ctrl+F)">
-          <span id="searchCount" class="search-count"></span>
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/sidebar.css" />
+    <link rel="stylesheet" href="styles/topbar.css" />
+    <link rel="stylesheet" href="styles/canvas.css" />
+    <link rel="stylesheet" href="styles/nodes.css" />
+    <link rel="stylesheet" href="styles/toolbar.css" />
+    <link rel="stylesheet" href="styles/popovers.css" />
+    <link rel="stylesheet" href="styles/notes.css" />
+    <link rel="stylesheet" href="styles/modals.css" />
+    <link rel="stylesheet" href="styles/tour.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- SIDEBAR -->
+      <aside id="sidebar">
+        <div class="sidebar-header">
+          <div class="brand">
+            <img src="banner.png" alt="mindloom logo" class="brand-logo" />
+          </div>
+          <button id="newMapBtn" class="btn-primary" title="Create new mindmap (Ctrl+N)">
+            <i data-lucide="plus"></i> New Map
+          </button>
         </div>
-        <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)"><i data-lucide="undo-2"></i></button>
-        <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Y)"><i data-lucide="redo-2"></i></button>
+
+        <div class="sidebar-actions">
+          <button id="newFolderBtn" class="btn-ghost" title="Create new folder">
+            <i data-lucide="folder-plus"></i> New Folder
+          </button>
+          <div class="import-export-row">
+            <button id="importBtn" class="btn-ghost" title="Import mindmap from JSON">
+              <i data-lucide="upload"></i> Import
+            </button>
+            <button id="exportBtn" class="btn-ghost" title="Export mindmap as JSON">
+              <i data-lucide="download"></i> Export
+            </button>
+            <button id="exportPngBtn" class="btn-ghost" title="Export mindmap as PNG image">
+              <i data-lucide="image"></i> PNG
+            </button>
+          </div>
+          <input type="file" id="importFile" accept=".json,.zip" hidden />
+        </div>
+
+        <div id="folderList" class="folder-list"></div>
+
+        <div class="sidebar-footer">
+          Made with ❤️ by
+          <a
+            href="https://github.com/the404packet"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="author-link"
+            >Somanshu Mahajan</a
+          >
+        </div>
+      </aside>
+
+      <!-- CANVAS WORKSPACE -->
+      <main id="workspace">
+        <div id="topbar">
+          <button id="sidebarToggle" class="icon-btn" title="Toggle sidebar">
+            <i data-lucide="panel-left"></i>
+          </button>
+          <div id="mapTitle" class="map-title">Untitled Map</div>
+          <div class="topbar-right">
+            <button id="tourBtn" class="icon-btn" title="Take a tour">
+              <i data-lucide="circle-help"></i>
+            </button>
+            <div id="searchBox" class="search-box">
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="Search nodes… (Ctrl+F)"
+                title="Search nodes (Ctrl+F)"
+              />
+              <span id="searchCount" class="search-count"></span>
+            </div>
+            <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)">
+              <i data-lucide="undo-2"></i>
+            </button>
+            <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Y)">
+              <i data-lucide="redo-2"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="canvasViewport">
+          <div id="canvasWorld">
+            <svg id="connectionsLayer"></svg>
+            <div id="nodesLayer"></div>
+          </div>
+          <div id="marqueeBox" class="marquee-box" hidden></div>
+        </div>
+
+        <!-- Floating bottom toolbar -->
+        <div id="toolbar" class="toolbar">
+          <button id="tbAddSub" class="tb-btn" title="Add Subtopic (Tab)">
+            <i data-lucide="git-branch"></i> Subtopic
+          </button>
+          <button id="tbAddSibling" class="tb-btn" title="Add Sibling (Enter)">
+            <i data-lucide="plus-circle"></i> Sibling
+          </button>
+          <button id="tbCode" class="tb-btn" title="Toggle Code Node (Ctrl+K)">
+            <i data-lucide="code"></i> Code
+          </button>
+          <select id="layoutSelect" class="tb-select" title="Change layout">
+            <option value="star">Star Map</option>
+            <option value="down">Downwards Tree</option>
+            <option value="right">Right-facing Tree</option>
+          </select>
+          <div class="tb-divider"></div>
+          <button id="tbColor" class="tb-btn" title="Change node color">
+            <i data-lucide="palette"></i> Color
+          </button>
+          <div class="tb-divider"></div>
+          <button id="tbNotes" class="tb-btn" title="Open notes drawer">
+            <i data-lucide="sticky-note"></i> Notes
+          </button>
+          <button id="tbLink" class="tb-btn" title="Link node to another map">
+            <i data-lucide="link"></i> Link
+          </button>
+          <button id="tbRename" class="tb-btn" title="Rename node (Ctrl+R, F2, or Space)">
+            <i data-lucide="pencil"></i> Rename
+          </button>
+          <button id="tbDelete" class="tb-btn tb-danger" title="Delete node (Delete / Backspace)">
+            <i data-lucide="trash-2"></i> Delete
+          </button>
+        </div>
+      </main>
+
+      <!-- NOTES DRAWER -->
+      <div id="notesDrawer" class="notes-drawer">
+        <div class="drawer-header">
+          <input
+            type="text"
+            id="notesTitleInput"
+            class="notes-title-input"
+            placeholder="Node title"
+          />
+          <button id="notesCloseBtn" class="icon-btn" title="Close notes drawer">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="drawer-tabs">
+          <button id="notesWriteTab" class="drawer-tab active" title="Edit markdown">Write</button>
+          <button id="notesPreviewTab" class="drawer-tab" title="Preview rendered markdown">
+            Preview
+          </button>
+        </div>
+        <textarea
+          id="notesTextarea"
+          class="notes-textarea"
+          placeholder="Write markdown notes for this node…"
+        ></textarea>
+        <div id="notesPreview" class="notes-preview" hidden></div>
+      </div>
+
+      <!-- LINK MAP MODAL -->
+      <div id="linkModal" class="modal-overlay" hidden>
+        <div class="modal-card">
+          <h3>Link node to map</h3>
+          <p class="modal-sub">Choose a mindmap to link this node to.</p>
+          <div id="linkMapList" class="link-map-list"></div>
+          <div class="modal-actions">
+            <button id="unlinkBtn" class="btn-ghost">Unlink</button>
+            <button id="linkCancelBtn" class="btn-ghost">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CODE MODAL -->
+      <div id="codeModal" class="modal-overlay" hidden>
+        <div class="modal-card code-modal-card">
+          <h3>Code Node</h3>
+          <textarea
+            id="codeModalTextarea"
+            class="code-modal-textarea"
+            spellcheck="false"
+          ></textarea>
+          <div class="modal-actions">
+            <button id="codeModalCancelBtn" class="btn-ghost">Cancel</button>
+            <button id="codeModalSaveBtn" class="btn-primary">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DELETE CONFIRM MODAL -->
+      <div id="deleteModal" class="modal-overlay" hidden>
+        <div class="modal-card">
+          <h3 id="deleteModalTitle">Delete node</h3>
+          <p id="deleteModalSub" class="modal-sub">What would you like to do with this node?</p>
+          <div class="modal-actions column">
+            <button id="deleteSingleNodeBtn" class="btn-secondary">
+              Delete node only (reattach children to parent)
+            </button>
+            <button id="deleteBranchBtn" class="btn-danger">Delete node & all its branches</button>
+            <button id="deleteCancelBtn" class="btn-ghost">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW MAP MODAL -->
+      <div id="newMapModal" class="modal-overlay" hidden>
+        <div class="modal-card">
+          <h3>Create New Mind Map</h3>
+          <div class="form-group">
+            <label class="form-label">Map Title</label>
+            <input
+              type="text"
+              id="newMapNameInput"
+              class="folder-name-input"
+              placeholder="My Mind Map"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Save to Folder</label>
+            <select id="newMapFolderSelect" class="form-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Initial Layout</label>
+            <select id="newMapLayoutSelect" class="form-select">
+              <option value="star">Star Map</option>
+              <option value="down">Downwards Tree</option>
+              <option value="right">Right-facing Tree</option>
+            </select>
+          </div>
+          <div class="modal-actions">
+            <button id="newMapCreateBtn" class="btn-primary">Create Map</button>
+            <button id="newMapCancelBtn" class="btn-ghost">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW FOLDER MODAL -->
+      <div id="folderModal" class="modal-overlay" hidden>
+        <div class="modal-card">
+          <h3 id="folderModalTitle">New folder</h3>
+          <input
+            type="text"
+            id="folderNameInput"
+            class="folder-name-input"
+            placeholder="Folder name"
+          />
+          <div class="modal-actions">
+            <button id="folderCreateBtn" class="btn-primary">Save</button>
+            <button id="folderCancelBtn" class="btn-ghost">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RENAME MODAL -->
+      <div id="renameModal" class="modal-overlay" hidden>
+        <div class="modal-card">
+          <h3 id="renameModalTitle">Rename Item</h3>
+          <input type="text" id="renameInput" class="folder-name-input" placeholder="New name" />
+          <div class="modal-actions">
+            <button id="renameSaveBtn" class="btn-primary">Save</button>
+            <button id="renameCancelBtn" class="btn-ghost">Cancel</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div id="canvasViewport">
-      <div id="canvasWorld">
-        <svg id="connectionsLayer"></svg>
-        <div id="nodesLayer"></div>
-      </div>
-      <div id="marqueeBox" class="marquee-box" hidden></div>
-    </div>
-
-    <!-- Floating bottom toolbar -->
-    <div id="toolbar" class="toolbar">
-      <button id="tbAddSub" class="tb-btn" title="Add Subtopic (Tab)">
-        <i data-lucide="git-branch"></i> Subtopic
-      </button>
-      <button id="tbAddSibling" class="tb-btn" title="Add Sibling (Enter)">
-        <i data-lucide="plus-circle"></i> Sibling
-      </button>
-      <button id="tbCode" class="tb-btn" title="Toggle Code Node (Ctrl+K)">
-        <i data-lucide="code"></i> Code
-      </button>
-      <select id="layoutSelect" class="tb-select" title="Change layout">
-        <option value="star">Star Map</option>
-        <option value="down">Downwards Tree</option>
-        <option value="right">Right-facing Tree</option>
-      </select>
-      <div class="tb-divider"></div>
-      <button id="tbColor" class="tb-btn" title="Change node color">
-        <i data-lucide="palette"></i> Color
-      </button>
-      <div class="tb-divider"></div>
-      <button id="tbNotes" class="tb-btn" title="Open notes drawer">
-        <i data-lucide="sticky-note"></i> Notes
-      </button>
-      <button id="tbLink" class="tb-btn" title="Link node to another map">
-        <i data-lucide="link"></i> Link
-      </button>
-      <button id="tbRename" class="tb-btn" title="Rename node (Ctrl+R, F2, or Space)">
-        <i data-lucide="pencil"></i> Rename
-      </button>
-      <button id="tbDelete" class="tb-btn tb-danger" title="Delete node (Delete / Backspace)">
-        <i data-lucide="trash-2"></i> Delete
-      </button>
-    </div>
-  </main>
-
-  <!-- NOTES DRAWER -->
-  <div id="notesDrawer" class="notes-drawer">
-    <div class="drawer-header">
-      <input type="text" id="notesTitleInput" class="notes-title-input" placeholder="Node title">
-      <button id="notesCloseBtn" class="icon-btn" title="Close notes drawer">
-        <i data-lucide="x"></i>
-      </button>
-    </div>
-    <div class="drawer-tabs">
-      <button id="notesWriteTab" class="drawer-tab active" title="Edit markdown">Write</button>
-      <button id="notesPreviewTab" class="drawer-tab" title="Preview rendered markdown">Preview</button>
-    </div>
-    <textarea id="notesTextarea" class="notes-textarea" placeholder="Write markdown notes for this node…"></textarea>
-    <div id="notesPreview" class="notes-preview" hidden></div>
-  </div>
-
-  <!-- LINK MAP MODAL -->
-  <div id="linkModal" class="modal-overlay" hidden>
-    <div class="modal-card">
-      <h3>Link node to map</h3>
-      <p class="modal-sub">Choose a mindmap to link this node to.</p>
-      <div id="linkMapList" class="link-map-list"></div>
-      <div class="modal-actions">
-        <button id="unlinkBtn" class="btn-ghost">Unlink</button>
-        <button id="linkCancelBtn" class="btn-ghost">Cancel</button>
+    <div id="colorPopover" class="color-popover" hidden>
+      <div class="color-grid" id="colorGrid"></div>
+      <div class="color-custom-row">
+        <label for="colorCustomInput">Custom</label>
+        <input type="color" id="colorCustomInput" value="#8b5cf6" />
       </div>
     </div>
-  </div>
 
-  <!-- CODE MODAL -->
-  <div id="codeModal" class="modal-overlay" hidden>
-    <div class="modal-card code-modal-card">
-      <h3>Code Node</h3>
-      <textarea id="codeModalTextarea" class="code-modal-textarea" spellcheck="false"></textarea>
-      <div class="modal-actions">
-        <button id="codeModalCancelBtn" class="btn-ghost">Cancel</button>
-        <button id="codeModalSaveBtn" class="btn-primary">Save</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- DELETE CONFIRM MODAL -->
-  <div id="deleteModal" class="modal-overlay" hidden>
-    <div class="modal-card">
-      <h3 id="deleteModalTitle">Delete node</h3>
-      <p id="deleteModalSub" class="modal-sub">What would you like to do with this node?</p>
-      <div class="modal-actions column">
-        <button id="deleteSingleNodeBtn" class="btn-secondary">Delete node only (reattach children to parent)</button>
-        <button id="deleteBranchBtn" class="btn-danger">Delete node & all its branches</button>
-        <button id="deleteCancelBtn" class="btn-ghost">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- NEW MAP MODAL -->
-  <div id="newMapModal" class="modal-overlay" hidden>
-    <div class="modal-card">
-      <h3>Create New Mind Map</h3>
-      <div class="form-group">
-        <label class="form-label">Map Title</label>
-        <input type="text" id="newMapNameInput" class="folder-name-input" placeholder="My Mind Map">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Save to Folder</label>
-        <select id="newMapFolderSelect" class="form-select"></select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Initial Layout</label>
-        <select id="newMapLayoutSelect" class="form-select">
-          <option value="star">Star Map</option>
-          <option value="down">Downwards Tree</option>
-          <option value="right">Right-facing Tree</option>
-        </select>
-      </div>
-      <div class="modal-actions">
-        <button id="newMapCreateBtn" class="btn-primary">Create Map</button>
-        <button id="newMapCancelBtn" class="btn-ghost">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- NEW FOLDER MODAL -->
-  <div id="folderModal" class="modal-overlay" hidden>
-    <div class="modal-card">
-      <h3 id="folderModalTitle">New folder</h3>
-      <input type="text" id="folderNameInput" class="folder-name-input" placeholder="Folder name">
-      <div class="modal-actions">
-        <button id="folderCreateBtn" class="btn-primary">Save</button>
-        <button id="folderCancelBtn" class="btn-ghost">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- RENAME MODAL -->
-  <div id="renameModal" class="modal-overlay" hidden>
-    <div class="modal-card">
-      <h3 id="renameModalTitle">Rename Item</h3>
-      <input type="text" id="renameInput" class="folder-name-input" placeholder="New name">
-      <div class="modal-actions">
-        <button id="renameSaveBtn" class="btn-primary">Save</button>
-        <button id="renameCancelBtn" class="btn-ghost">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-</div>
-
-<div id="colorPopover" class="color-popover" hidden>
-  <div class="color-grid" id="colorGrid"></div>
-  <div class="color-custom-row">
-    <label for="colorCustomInput">Custom</label>
-    <input type="color" id="colorCustomInput" value="#8b5cf6">
-  </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script type="module" src="./src/main.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/driver.js@1/dist/driver.js.iife.js"></script>
-</body>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script type="module" src="./src/main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/driver.js@1/dist/driver.js.iife.js"></script>
+  </body>
 </html>

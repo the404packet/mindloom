@@ -15,16 +15,20 @@
   position: relative;
   overflow: hidden;
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(rgba(139,92,246,0.18) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(139, 92, 246, 0.18) 1px, transparent 1px);
   background-size: 26px 26px;
   cursor: grab;
 }
-#canvasViewport.panning { cursor: grabbing; }
+#canvasViewport.panning {
+  cursor: grabbing;
+}
 
 #canvasWorld {
   position: absolute;
-  top: 0; left: 0;
-  width: 0; height: 0;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
   transform-origin: 0 0;
 }
 
@@ -35,13 +39,14 @@
 }
 #nodesLayer {
   position: absolute;
-  top: 0; left: 0;
+  top: 0;
+  left: 0;
 }
 
 .marquee-box {
   position: absolute;
   border: 1px solid var(--accent);
-  background: rgba(139,92,246,0.12);
+  background: rgba(139, 92, 246, 0.12);
   pointer-events: none;
   z-index: 30;
 }

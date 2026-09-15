@@ -4,7 +4,9 @@ import { freshPage, MindloomPage } from './helpers/MindloomPage';
 
 test.describe('cross-map linking', () => {
   let ml: MindloomPage;
-  test.beforeEach(async ({ page }) => { ml = await freshPage(page); });
+  test.beforeEach(async ({ page }) => {
+    ml = await freshPage(page);
+  });
 
   test('link modal lists other maps and links a node', async ({ page }) => {
     // create a second map

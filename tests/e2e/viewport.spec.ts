@@ -3,7 +3,9 @@ import { freshPage, MindloomPage } from './helpers/MindloomPage';
 
 test.describe('pan / zoom / marquee', () => {
   let ml: MindloomPage;
-  test.beforeEach(async ({ page }) => { ml = await freshPage(page); });
+  test.beforeEach(async ({ page }) => {
+    ml = await freshPage(page);
+  });
 
   test('wheel zooms the canvas', async ({ page }) => {
     const before = await page.evaluate(() => (window as any).__ml.getUi().zoom);
@@ -56,12 +58,12 @@ test.describe('pan / zoom / marquee', () => {
 
   test('toolbar never wraps to multiple rows', async ({ page }) => {
     await freshPage(page);
-    const styles = await page.locator('#toolbar').evaluate(el => {
+    const styles = await page.locator('#toolbar').evaluate((el) => {
       const cs = getComputedStyle(el);
       return { flexWrap: cs.flexWrap, height: el.getBoundingClientRect().height };
     });
     expect(styles.flexWrap).toBe('nowrap');
-    expect(styles.height).toBeLessThan(70);   // one row only
+    expect(styles.height).toBeLessThan(70); // one row only
   });
 
   test('toolbar fits fully inside the viewport', async ({ page }) => {

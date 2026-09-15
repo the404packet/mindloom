@@ -17,10 +17,10 @@ test.describe('persistence', () => {
   });
 
   test('malformed localStorage does not crash the app', async ({ page }) => {
-    const ml = new MindloomPage(page);                 // ← fix: construct ml
+    const ml = new MindloomPage(page); // ← fix: construct ml
     await page.goto('/?test=1');
     await page.evaluate(() => localStorage.setItem('mindloom_state_v1', '}{ not json'));
     await page.reload();
-    await ml.root().waitFor();                          // app reseeds cleanly
+    await ml.root().waitFor(); // app reseeds cleanly
   });
 });

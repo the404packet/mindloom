@@ -1,56 +1,87 @@
 import {
-  STORAGE_KEY, SAVE_DEBOUNCE_MS, HISTORY_CAP,
-  LEVEL_V_GAP, LEVEL_H_GAP, ZOOM_MIN, ZOOM_MAX,
-  DEFAULT_NODE_W, DEFAULT_NODE_H, MIN_NODE_GAP,
+  STORAGE_KEY,
+  SAVE_DEBOUNCE_MS,
+  HISTORY_CAP,
+  LEVEL_V_GAP,
+  LEVEL_H_GAP,
+  ZOOM_MIN,
+  ZOOM_MAX,
+  DEFAULT_NODE_W,
+  DEFAULT_NODE_H,
+  MIN_NODE_GAP,
 } from './constants.js';
 
 import {
-  uid, $, clamp, deepClone, escapeHtml,
-  loadImage, roundRectPath,
-  triggerBlobDownload, sanitizeFilename, uniqueFilename,
+  uid,
+  $,
+  clamp,
+  deepClone,
+  escapeHtml,
+  loadImage,
+  roundRectPath,
+  triggerBlobDownload,
+  sanitizeFilename,
+  uniqueFilename,
 } from './utils.js';
 
-import {
-  COLOR_PRESETS, COLOR_NAME_TO_HEX, resolveNodeColor,
-} from './colors.js';
+import { COLOR_PRESETS, COLOR_NAME_TO_HEX, resolveNodeColor } from './colors.js';
+
+import { computeLayout, visibleNodeIds, levelOf, nodeSpan, subtreeSpan } from './layout.js';
+
+import { state, ui, history, loadState, persistNow, scheduleSave } from './state.js';
 
 import {
-  computeLayout, visibleNodeIds, levelOf,
-  nodeSpan, subtreeSpan,
-} from './layout.js';
-
-import {
-  state, ui, history,
-  loadState, persistNow, scheduleSave,
-} from './state.js';
-
-import {
-  createNode, createMap, getMap, getActiveMap,
-  addChildNode, addSiblingNode, collectSubtreeIds,
-  deleteNodeOrphanChildren, deleteNodeBranch,
+  createNode,
+  createMap,
+  getMap,
+  getActiveMap,
+  addChildNode,
+  addSiblingNode,
+  collectSubtreeIds,
+  deleteNodeOrphanChildren,
+  deleteNodeBranch,
 } from './model.js';
 
 import {
-  snapshotMap, pushHistory, resetHistoryForActiveMap,
-  applySnapshot, undoStep, redoStep,
+  snapshotMap,
+  pushHistory,
+  resetHistoryForActiveMap,
+  applySnapshot,
+  undoStep,
+  redoStep,
 } from './history.js';
 
 import {
-  els, cacheEls,
+  els,
+  cacheEls,
   setRenderHandlers,
-  renderAll, renderCanvas, renderSidebar, renderTopbar,
-  applyTransform, updateToolbarState, centerOnRoot,
+  renderAll,
+  renderCanvas,
+  renderSidebar,
+  renderTopbar,
+  applyTransform,
+  updateToolbarState,
+  centerOnRoot,
 } from './render.js';
 
 import {
-  exportMapJson, importMapJson, importZipFile,
-  exportFolderAsZip, exportUnfiledAsZip, exportPng,
+  exportMapJson,
+  importMapJson,
+  importZipFile,
+  exportFolderAsZip,
+  exportUnfiledAsZip,
+  exportPng,
 } from './export.js';
 
 import {
-  openNotesDrawer, closeNotesDrawer,
-  showWriteTab, showPreviewTab, saveNotesFromDrawer,
-  openCodeModal, closeCodeModal, saveCodeModal,
+  openNotesDrawer,
+  closeNotesDrawer,
+  showWriteTab,
+  showPreviewTab,
+  saveNotesFromDrawer,
+  openCodeModal,
+  closeCodeModal,
+  saveCodeModal,
   openLinkModal,
 } from './notes.js';
 
@@ -61,24 +92,30 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
 (function () {
   'use strict';
 
-      function undo() {
-    if (!undoStep()) { return; }
+  function undo() {
+    if (!undoStep()) {
+      return;
+    }
     ui.selectedIds = [];
     renderAll();
     scheduleSave();
   }
   function redo() {
-    if (!redoStep()) { return; }
+    if (!redoStep()) {
+      return;
+    }
     ui.selectedIds = [];
     renderAll();
     scheduleSave();
   }
 
-    function quickCreateMapInFolder(folderId) {
+  function quickCreateMapInFolder(folderId) {
     var map = createMap('New Mind Map', folderId);
     state.maps.push(map);
     state.activeMapId = map.id;
-    if (folderId) { ui.openFolders[folderId] = true; }
+    if (folderId) {
+      ui.openFolders[folderId] = true;
+    }
     persistNow();
     ui.selectedIds = [];
     ui.pan = { x: 0, y: 0 };
@@ -103,25 +140,36 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
   function toggleSelect(id) {
     ui.expandedNodes.clear();
     var idx = ui.selectedIds.indexOf(id);
-    if (idx > -1) { ui.selectedIds.splice(idx, 1); } else { ui.selectedIds.push(id); }
-    renderCanvas(); updateToolbarState();
+    if (idx > -1) {
+      ui.selectedIds.splice(idx, 1);
+    } else {
+      ui.selectedIds.push(id);
+    }
+    renderCanvas();
+    updateToolbarState();
   }
 
   /* ---------------- EDITING ---------------- */
   function startEdit(id) {
     var map = getActiveMap();
     var node = map && map.nodes[id];
-    if (node && node.isCode) { openCodeModal(id); return; }
+    if (node && node.isCode) {
+      openCodeModal(id);
+      return;
+    }
     ui.editingId = id;
     renderCanvas();
   }
   function commitEdit(id, text) {
     var map = getActiveMap();
-    if (!map || !map.nodes[id]) { ui.editingId = null; return; }
+    if (!map || !map.nodes[id]) {
+      ui.editingId = null;
+      return;
+    }
     map.nodes[id].text = text.trim();
     ui.editingId = null;
-    ui.pendingNewNodeId = null;       // ← clear the flag
-    pushHistory();                    // ← the only push for the whole add+type action
+    ui.pendingNewNodeId = null; // ← clear the flag
+    pushHistory(); // ← the only push for the whole add+type action
     renderCanvas();
     scheduleSave();
   }
@@ -134,7 +182,9 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
       var n = map.nodes[ui.pendingNewNodeId];
       if (n.id !== map.rootId) {
         deleteNodeBranch(map, n.id);
-        ui.selectedIds = ui.selectedIds.filter(function (x) { return x !== n.id; });
+        ui.selectedIds = ui.selectedIds.filter(function (x) {
+          return x !== n.id;
+        });
       }
     }
     ui.pendingNewNodeId = null;
@@ -147,12 +197,16 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
   /* ---------------- ACTIONS ---------------- */
   function addSubtopicAction() {
     var map = getActiveMap();
-    if (!map || !ui.selectedIds.length) { return; }
+    if (!map || !ui.selectedIds.length) {
+      return;
+    }
     var parentId = ui.selectedIds[ui.selectedIds.length - 1];
-    if (map.nodes[parentId] && map.nodes[parentId].collapsed) { map.nodes[parentId].collapsed = false; }
+    if (map.nodes[parentId] && map.nodes[parentId].collapsed) {
+      map.nodes[parentId].collapsed = false;
+    }
     var node = addChildNode(map, parentId, '');
     ui.selectedIds = [node.id];
-    ui.pendingNewNodeId = node.id;    // ← track so commitEdit pushes history once
+    ui.pendingNewNodeId = node.id; // ← track so commitEdit pushes history once
     renderCanvas();
     startEdit(node.id);
     scheduleSave();
@@ -160,11 +214,13 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
   }
   function addSiblingAction() {
     var map = getActiveMap();
-    if (!map || !ui.selectedIds.length) { return; }
+    if (!map || !ui.selectedIds.length) {
+      return;
+    }
     var refId = ui.selectedIds[ui.selectedIds.length - 1];
     var node = addSiblingNode(map, refId, '');
     ui.selectedIds = [node.id];
-    ui.pendingNewNodeId = node.id;    // ← track
+    ui.pendingNewNodeId = node.id; // ← track
     renderCanvas();
     startEdit(node.id);
     scheduleSave();
@@ -172,10 +228,16 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
   }
   function deleteAction() {
     var map = getActiveMap();
-    if (!map || !ui.selectedIds.length) { return; }
+    if (!map || !ui.selectedIds.length) {
+      return;
+    }
     // Filter out root node so it can never be deleted
-    ui.selectedIds = ui.selectedIds.filter(function (id) { return id !== map.rootId; });
-    if (!ui.selectedIds.length) { return; }
+    ui.selectedIds = ui.selectedIds.filter(function (id) {
+      return id !== map.rootId;
+    });
+    if (!ui.selectedIds.length) {
+      return;
+    }
 
     var hasChildrenAny = ui.selectedIds.some(function (id) {
       var n = map.nodes[id];
@@ -187,7 +249,9 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
       return;
     }
     ui.selectedIds.forEach(function (id) {
-      if (map.nodes[id]) { deleteNodeBranch(map, id); }
+      if (map.nodes[id]) {
+        deleteNodeBranch(map, id);
+      }
     });
     ui.selectedIds = [];
     pushHistory();
@@ -197,9 +261,13 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
 
   function applyColorToSelection(color) {
     var map = getActiveMap();
-    if (!map || !ui.selectedIds.length) { return; }
+    if (!map || !ui.selectedIds.length) {
+      return;
+    }
     ui.selectedIds.forEach(function (id) {
-      if (map.nodes[id]) { map.nodes[id].color = color; }
+      if (map.nodes[id]) {
+        map.nodes[id].color = color;
+      }
     });
     pushHistory();
     renderCanvas();
@@ -213,20 +281,36 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
     scheduleSave();
   }
   function deleteFolder(id) {
-    if (!confirm('Delete this folder? Its maps and subfolders will move up one level.')) { return; }
-    var folder = state.folders.find(function (f) { return f.id === id; });
+    if (!confirm('Delete this folder? Its maps and subfolders will move up one level.')) {
+      return;
+    }
+    var folder = state.folders.find(function (f) {
+      return f.id === id;
+    });
     var upTo = folder ? folder.parentId : null;
 
-    state.maps.forEach(function (m) { if (m.folderId === id) { m.folderId = upTo; } });
-    state.folders.forEach(function (f) { if (f.parentId === id) { f.parentId = upTo; } });
-    state.folders = state.folders.filter(function (f) { return f.id !== id; });
+    state.maps.forEach(function (m) {
+      if (m.folderId === id) {
+        m.folderId = upTo;
+      }
+    });
+    state.folders.forEach(function (f) {
+      if (f.parentId === id) {
+        f.parentId = upTo;
+      }
+    });
+    state.folders = state.folders.filter(function (f) {
+      return f.id !== id;
+    });
 
     renderSidebar();
     scheduleSave();
   }
   function moveMapToFolder(mapId, folderId) {
     var m = getMap(mapId);
-    if (m) { m.folderId = folderId; }
+    if (m) {
+      m.folderId = folderId;
+    }
     renderSidebar();
     scheduleSave();
   }
@@ -243,7 +327,9 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
       });
     }
     var nameInput = $('newMapNameInput');
-    if (nameInput) { nameInput.value = 'Map ' + (state.maps.length + 1); }
+    if (nameInput) {
+      nameInput.value = 'Map ' + (state.maps.length + 1);
+    }
     showModal('newMapModal');
   }
 
@@ -271,15 +357,26 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
   }
 
   function renameFolder(folder) {
-    if (!folder) { return; }
+    if (!folder) {
+      return;
+    }
     var title = $('renameModalTitle');
     var input = $('renameInput');
     var saveBtn = $('renameSaveBtn');
     var cancelBtn = $('renameCancelBtn');
-    if (title) { title.textContent = 'Rename Folder'; }
-    if (input) { input.value = folder.name; }
+    if (title) {
+      title.textContent = 'Rename Folder';
+    }
+    if (input) {
+      input.value = folder.name;
+    }
     showModal('renameModal');
-    setTimeout(function () { if (input) { input.focus(); input.select(); } }, 0);
+    setTimeout(function () {
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }, 0);
 
     function onSave() {
       var name = input ? input.value.trim() : '';
@@ -291,48 +388,79 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
       cleanup();
     }
     function cleanup() {
-      if (saveBtn) { saveBtn.removeEventListener('click', onSave); }
-      if (cancelBtn) { cancelBtn.removeEventListener('click', cleanup); }
+      if (saveBtn) {
+        saveBtn.removeEventListener('click', onSave);
+      }
+      if (cancelBtn) {
+        cancelBtn.removeEventListener('click', cleanup);
+      }
       hideModal('renameModal');
     }
-    if (saveBtn) { saveBtn.addEventListener('click', onSave); }
-    if (cancelBtn) { cancelBtn.addEventListener('click', cleanup); }
+    if (saveBtn) {
+      saveBtn.addEventListener('click', onSave);
+    }
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', cleanup);
+    }
   }
 
   function renameMap(map) {
-    if (!map) { return; }
+    if (!map) {
+      return;
+    }
     var title = $('renameModalTitle');
     var input = $('renameInput');
     var saveBtn = $('renameSaveBtn');
     var cancelBtn = $('renameCancelBtn');
-    if (title) { title.textContent = 'Rename Mind Map'; }
-    if (input) { input.value = map.name; }
+    if (title) {
+      title.textContent = 'Rename Mind Map';
+    }
+    if (input) {
+      input.value = map.name;
+    }
     showModal('renameModal');
-    setTimeout(function () { if (input) { input.focus(); input.select(); } }, 0);
+    setTimeout(function () {
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }, 0);
 
     function onSave() {
       var name = input ? input.value.trim() : '';
       if (name) {
         map.name = name;
         var root = map.nodes[map.rootId];
-        if (root) { root.text = name; }
+        if (root) {
+          root.text = name;
+        }
         renderAll();
         scheduleSave();
       }
       cleanup();
     }
     function cleanup() {
-      if (saveBtn) { saveBtn.removeEventListener('click', onSave); }
-      if (cancelBtn) { cancelBtn.removeEventListener('click', cleanup); }
+      if (saveBtn) {
+        saveBtn.removeEventListener('click', onSave);
+      }
+      if (cancelBtn) {
+        cancelBtn.removeEventListener('click', cleanup);
+      }
       hideModal('renameModal');
     }
-    if (saveBtn) { saveBtn.addEventListener('click', onSave); }
-    if (cancelBtn) { cancelBtn.addEventListener('click', cleanup); }
+    if (saveBtn) {
+      saveBtn.addEventListener('click', onSave);
+    }
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', cleanup);
+    }
   }
 
   function switchToMap(id) {
     var map = getMap(id);
-    if (!map) { return; }
+    if (!map) {
+      return;
+    }
     state.activeMapId = id;
     ui.selectedIds = [];
     ui.editingId = null;
@@ -348,8 +476,12 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
       alert('At least one mind map must exist.');
       return;
     }
-    if (!confirm('Delete this mind map? This cannot be undone.')) { return; }
-    state.maps = state.maps.filter(function (m) { return m.id !== id; });
+    if (!confirm('Delete this mind map? This cannot be undone.')) {
+      return;
+    }
+    state.maps = state.maps.filter(function (m) {
+      return m.id !== id;
+    });
     if (state.activeMapId === id) {
       state.activeMapId = state.maps[0].id;
       resetHistoryForActiveMap();
@@ -368,12 +500,23 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
 
   function setupCanvasInteraction() {
     var viewport = els.canvasViewport;
-    if (!viewport) { return; }
+    if (!viewport) {
+      return;
+    }
 
     viewport.addEventListener('mousedown', function (e) {
       var nodeEl = e.target.closest ? e.target.closest('.mm-node') : null;
-      if (nodeEl) { return; } // handled by node listener
-      if (e.target !== viewport && e.target !== els.canvasWorld && e.target.id !== 'nodesLayer' && e.target.id !== 'connectionsLayer') { return; }
+      if (nodeEl) {
+        return;
+      } // handled by node listener
+      if (
+        e.target !== viewport &&
+        e.target !== els.canvasWorld &&
+        e.target.id !== 'nodesLayer' &&
+        e.target.id !== 'connectionsLayer'
+      ) {
+        return;
+      }
 
       if (e.shiftKey) {
         ui.isMarquee = true;
@@ -390,7 +533,12 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
         ui.isPanning = true;
         ui.panStart = { x: e.clientX, y: e.clientY, panX: ui.pan.x, panY: ui.pan.y };
         viewport.classList.add('panning');
-        if (!e.ctrlKey && !e.metaKey) { ui.selectedIds = []; ui.expandedNodes.clear(); renderCanvas(); updateToolbarState(); }
+        if (!e.ctrlKey && !e.metaKey) {
+          ui.selectedIds = [];
+          ui.expandedNodes.clear();
+          renderCanvas();
+          updateToolbarState();
+        }
       }
     });
 
@@ -416,16 +564,20 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
       } else if (ui.isDraggingNode && ui.dragStart) {
         var dxScreen = e.clientX - ui.dragStart.x;
         var dyScreen = e.clientY - ui.dragStart.y;
-        if (Math.abs(dxScreen) > 3 || Math.abs(dyScreen) > 3) { ui.dragMoved = true; }
+        if (Math.abs(dxScreen) > 3 || Math.abs(dyScreen) > 3) {
+          ui.dragMoved = true;
+        }
         var dxWorld = dxScreen / ui.zoom;
         var dyWorld = dyScreen / ui.zoom;
         var map = getActiveMap();
         if (map && ui.dragMoved) {
           ui.dragNodeIds.forEach(function (id) {
             var orig = ui.dragOrigPositions[id];
-            if (!orig) { return; }
+            if (!orig) {
+              return;
+            }
             var base = orig.basePos;
-            map.offsets[id] = { dx: (orig.offset.dx + dxWorld), dy: (orig.offset.dy + dyWorld) };
+            map.offsets[id] = { dx: orig.offset.dx + dxWorld, dy: orig.offset.dy + dyWorld };
           });
           renderCanvas();
         }
@@ -439,7 +591,9 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
       }
       if (ui.isMarquee) {
         ui.isMarquee = false;
-        if (els.marqueeBox) { els.marqueeBox.hidden = true; }
+        if (els.marqueeBox) {
+          els.marqueeBox.hidden = true;
+        }
         var box = ui._marqueeCurrent;
         if (box && (box.w > 3 || box.h > 3)) {
           selectNodesInMarquee(box);
@@ -458,24 +612,31 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
       }
     });
 
-    viewport.addEventListener('wheel', function (e) {
-      e.preventDefault();
-      var rect = viewport.getBoundingClientRect();
-      var mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      var worldX = (mx - ui.pan.x) / ui.zoom;
-      var worldY = (my - ui.pan.y) / ui.zoom;
-      var delta = -e.deltaY * 0.0015;
-      var newZoom = clamp(ui.zoom * (1 + delta), ZOOM_MIN, ZOOM_MAX);
-      ui.pan.x = mx - worldX * newZoom;
-      ui.pan.y = my - worldY * newZoom;
-      ui.zoom = newZoom;
-      applyTransform();
-      persistViewport();
-    }, { passive: false });
+    viewport.addEventListener(
+      'wheel',
+      function (e) {
+        e.preventDefault();
+        var rect = viewport.getBoundingClientRect();
+        var mx = e.clientX - rect.left,
+          my = e.clientY - rect.top;
+        var worldX = (mx - ui.pan.x) / ui.zoom;
+        var worldY = (my - ui.pan.y) / ui.zoom;
+        var delta = -e.deltaY * 0.0015;
+        var newZoom = clamp(ui.zoom * (1 + delta), ZOOM_MIN, ZOOM_MAX);
+        ui.pan.x = mx - worldX * newZoom;
+        ui.pan.y = my - worldY * newZoom;
+        ui.zoom = newZoom;
+        applyTransform();
+        persistViewport();
+      },
+      { passive: false }
+    );
 
     viewport.addEventListener('dblclick', function (e) {
       var nodeEl = e.target.closest ? e.target.closest('.mm-node') : null;
-      if (nodeEl) { return; }
+      if (nodeEl) {
+        return;
+      }
       centerOnRoot();
       persistViewport();
     });
@@ -483,24 +644,38 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
 
   function persistViewport() {
     var map = getActiveMap();
-    if (!map) { return; }
+    if (!map) {
+      return;
+    }
     map.viewport = { pan: { x: ui.pan.x, y: ui.pan.y }, zoom: ui.zoom };
     scheduleSave();
   }
 
   function selectNodesInMarquee(box) {
     var map = getActiveMap();
-    if (!map) { return; }
+    if (!map) {
+      return;
+    }
     var rect = els.canvasViewport.getBoundingClientRect();
     var visible = visibleNodeIds(map);
     var selected = [];
     visible.forEach(function (id) {
       var nodeEl = els.nodesLayer.querySelector('.mm-node[data-id="' + id + '"]');
-      if (!nodeEl) { return; }
+      if (!nodeEl) {
+        return;
+      }
       var r = nodeEl.getBoundingClientRect();
-      var nx = r.left - rect.left, ny = r.top - rect.top;
-      var overlap = !(nx > box.x + box.w || nx + r.width < box.x || ny > box.y + box.h || ny + r.height < box.y);
-      if (overlap) { selected.push(id); }
+      var nx = r.left - rect.left,
+        ny = r.top - rect.top;
+      var overlap = !(
+        nx > box.x + box.w ||
+        nx + r.width < box.x ||
+        ny > box.y + box.h ||
+        ny + r.height < box.y
+      );
+      if (overlap) {
+        selected.push(id);
+      }
     });
     ui.selectedIds = selected;
     ui.expandedNodes.clear();
@@ -511,10 +686,14 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
   function startNodeResize(id, el, e) {
     var map = getActiveMap();
     var node = map && map.nodes[id];
-    if (!node) { return; }
+    if (!node) {
+      return;
+    }
 
-    var startX = e.clientX, startY = e.clientY;
-    var startW = el.offsetWidth, startH = el.offsetHeight;
+    var startX = e.clientX,
+      startY = e.clientY;
+    var startW = el.offsetWidth,
+      startH = el.offsetHeight;
 
     function onMove(ev) {
       var dw = (ev.clientX - startX) / ui.zoom;
@@ -528,7 +707,7 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
       pushHistory();
-      renderCanvas();   // re-layout so spacing/connections account for the new size
+      renderCanvas(); // re-layout so spacing/connections account for the new size
       scheduleSave();
     }
     window.addEventListener('mousemove', onMove);
@@ -538,12 +717,18 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
   function setupNodeInteraction() {
     els.nodesLayer.addEventListener('mousedown', function (e) {
       var nodeEl = e.target.closest ? e.target.closest('.mm-node') : null;
-      if (!nodeEl) { return; }
-      if (e.target.classList.contains('node-edit-input')) { return; }
+      if (!nodeEl) {
+        return;
+      }
+      if (e.target.classList.contains('node-edit-input')) {
+        return;
+      }
       e.stopPropagation();
       var id = nodeEl.dataset.id;
       var map = getActiveMap();
-      if (!map) { return; }
+      if (!map) {
+        return;
+      }
 
       ui.isDraggingNode = true;
       ui.dragMoved = false;
@@ -553,24 +738,40 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
       ui.dragOrigPositions = {};
       idsToMove.forEach(function (nid) {
         var off = map.offsets[nid] || { dx: 0, dy: 0 };
-        ui.dragOrigPositions[nid] = { offset: { dx: off.dx, dy: off.dy }, basePos: ui.lastPositions[nid] };
+        ui.dragOrigPositions[nid] = {
+          offset: { dx: off.dx, dy: off.dy },
+          basePos: ui.lastPositions[nid],
+        };
       });
     });
 
     els.nodesLayer.addEventListener('click', function (e) {
       var nodeEl = e.target.closest ? e.target.closest('.mm-node') : null;
-      if (!nodeEl) { return; }
-      if (e.target.classList.contains('node-edit-input')) { return; }
-      if (ui.dragMoved) { return; }
+      if (!nodeEl) {
+        return;
+      }
+      if (e.target.classList.contains('node-edit-input')) {
+        return;
+      }
+      if (ui.dragMoved) {
+        return;
+      }
       var id = nodeEl.dataset.id;
       var map = getActiveMap();
-      if (!map) { return; }
+      if (!map) {
+        return;
+      }
       var node = map.nodes[id];
-      if (!node) { return; }
+      if (!node) {
+        return;
+      }
 
       if (node.linkedMapId && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
         var target = getMap(node.linkedMapId);
-        if (target) { switchToMap(node.linkedMapId); return; }
+        if (target) {
+          switchToMap(node.linkedMapId);
+          return;
+        }
       }
 
       if (e.ctrlKey || e.metaKey) {
@@ -584,7 +785,9 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
 
     els.nodesLayer.addEventListener('dblclick', function (e) {
       var nodeEl = e.target.closest ? e.target.closest('.mm-node') : null;
-      if (!nodeEl) { return; }
+      if (!nodeEl) {
+        return;
+      }
       e.stopPropagation();
       startEdit(nodeEl.dataset.id);
     });
@@ -598,20 +801,32 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
     if (map && query && query.trim()) {
       var q = query.trim().toLowerCase();
       Object.keys(map.nodes).forEach(function (id) {
-        if ((map.nodes[id].text || '').toLowerCase().indexOf(q) > -1) { ui.searchMatches.push(id); }
+        if ((map.nodes[id].text || '').toLowerCase().indexOf(q) > -1) {
+          ui.searchMatches.push(id);
+        }
       });
-      if (ui.searchMatches.length) { ui.searchIndex = 0; }
+      if (ui.searchMatches.length) {
+        ui.searchIndex = 0;
+      }
     }
     updateSearchCount();
     renderCanvas();
-    if (ui.searchIndex > -1) { focusSearchMatch(); }
+    if (ui.searchIndex > -1) {
+      focusSearchMatch();
+    }
   }
   function updateSearchCount() {
-    if (!els.searchCount) { return; }
-    els.searchCount.textContent = ui.searchMatches.length ? (ui.searchIndex + 1) + '/' + ui.searchMatches.length : '';
+    if (!els.searchCount) {
+      return;
+    }
+    els.searchCount.textContent = ui.searchMatches.length
+      ? ui.searchIndex + 1 + '/' + ui.searchMatches.length
+      : '';
   }
   function cycleSearch() {
-    if (!ui.searchMatches.length) { return; }
+    if (!ui.searchMatches.length) {
+      return;
+    }
     ui.searchIndex = (ui.searchIndex + 1) % ui.searchMatches.length;
     updateSearchCount();
     focusSearchMatch();
@@ -619,7 +834,9 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
   function focusSearchMatch() {
     var id = ui.searchMatches[ui.searchIndex];
     var pos = ui.lastPositions[id];
-    if (!pos || !els.canvasViewport) { return; }
+    if (!pos || !els.canvasViewport) {
+      return;
+    }
     var rect = els.canvasViewport.getBoundingClientRect();
     ui.pan.x = rect.width / 2 - pos.x * ui.zoom;
     ui.pan.y = rect.height / 2 - pos.y * ui.zoom;
@@ -634,43 +851,65 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
 
   function setupKeyboard() {
     window.addEventListener('keydown', function (e) {
-      if (isTypingTarget(e)) { return; }
+      if (isTypingTarget(e)) {
+        return;
+      }
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
-        e.preventDefault(); openNewMapModal(); return;
+        e.preventDefault();
+        openNewMapModal();
+        return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
-        if (els.searchInput) { els.searchInput.focus(); }
+        if (els.searchInput) {
+          els.searchInput.focus();
+        }
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault(); undo(); return;
+        e.preventDefault();
+        undo();
+        return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault(); redo(); return;
+        e.preventDefault();
+        redo();
+        return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r') {
         e.preventDefault();
-        if (ui.selectedIds.length) { startEdit(ui.selectedIds[ui.selectedIds.length - 1]); }
+        if (ui.selectedIds.length) {
+          startEdit(ui.selectedIds[ui.selectedIds.length - 1]);
+        }
         return;
       }
       if (e.key === 'Tab') {
-        e.preventDefault(); addSubtopicAction(); return;
+        e.preventDefault();
+        addSubtopicAction();
+        return;
       }
       if (e.key === 'Enter') {
-        e.preventDefault(); addSiblingAction(); return;
+        e.preventDefault();
+        addSiblingAction();
+        return;
       }
       if (e.key === ' ' || e.key === 'F2') {
         e.preventDefault();
-        if (ui.selectedIds.length) { startEdit(ui.selectedIds[ui.selectedIds.length - 1]); }
+        if (ui.selectedIds.length) {
+          startEdit(ui.selectedIds[ui.selectedIds.length - 1]);
+        }
         return;
       }
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        e.preventDefault(); deleteAction(); return;
+        e.preventDefault();
+        deleteAction();
+        return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault(); toggleCodeNode(); return;
+        e.preventDefault();
+        toggleCodeNode();
+        return;
       }
     });
   }
@@ -678,91 +917,169 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
   /* ---------------- WIRE UP UI ---------------- */
   function wireUI() {
     var newMapBtn = $('newMapBtn');
-    if (newMapBtn) { newMapBtn.addEventListener('click', openNewMapModal); }
+    if (newMapBtn) {
+      newMapBtn.addEventListener('click', openNewMapModal);
+    }
 
     var newMapCreateBtn = $('newMapCreateBtn');
-    if (newMapCreateBtn) { newMapCreateBtn.addEventListener('click', createMapWithDetails); }
+    if (newMapCreateBtn) {
+      newMapCreateBtn.addEventListener('click', createMapWithDetails);
+    }
     var newMapCancelBtn = $('newMapCancelBtn');
-    if (newMapCancelBtn) { newMapCancelBtn.addEventListener('click', function () { hideModal('newMapModal'); }); }
+    if (newMapCancelBtn) {
+      newMapCancelBtn.addEventListener('click', function () {
+        hideModal('newMapModal');
+      });
+    }
 
     var newFolderBtn = $('newFolderBtn');
-    if (newFolderBtn) { newFolderBtn.addEventListener('click', function () {
-      ui.pendingFolderParentId = null; // top-level toolbar button always creates a top-level folder
-      var t = $('folderModalTitle'); if (t) { t.textContent = 'New Folder'; }
-      if (els.folderNameInput) { els.folderNameInput.value = ''; }
-      showModal('folderModal');
-      setTimeout(function () { if (els.folderNameInput) { els.folderNameInput.focus(); } }, 0);
-    }); }
+    if (newFolderBtn) {
+      newFolderBtn.addEventListener('click', function () {
+        ui.pendingFolderParentId = null; // top-level toolbar button always creates a top-level folder
+        var t = $('folderModalTitle');
+        if (t) {
+          t.textContent = 'New Folder';
+        }
+        if (els.folderNameInput) {
+          els.folderNameInput.value = '';
+        }
+        showModal('folderModal');
+        setTimeout(function () {
+          if (els.folderNameInput) {
+            els.folderNameInput.focus();
+          }
+        }, 0);
+      });
+    }
     var folderCreateBtn = $('folderCreateBtn');
-    if (folderCreateBtn) { folderCreateBtn.addEventListener('click', function () {
-      var name = els.folderNameInput ? els.folderNameInput.value.trim() : '';
-      if (name) { createFolder(name, ui.pendingFolderParentId); }
-      ui.pendingFolderParentId = null;
-      hideModal('folderModal');
-    }); }
+    if (folderCreateBtn) {
+      folderCreateBtn.addEventListener('click', function () {
+        var name = els.folderNameInput ? els.folderNameInput.value.trim() : '';
+        if (name) {
+          createFolder(name, ui.pendingFolderParentId);
+        }
+        ui.pendingFolderParentId = null;
+        hideModal('folderModal');
+      });
+    }
     var folderCancelBtn = $('folderCancelBtn');
-    if (folderCancelBtn) { folderCancelBtn.addEventListener('click', function () { hideModal('folderModal'); }); }
+    if (folderCancelBtn) {
+      folderCancelBtn.addEventListener('click', function () {
+        hideModal('folderModal');
+      });
+    }
 
     var sidebarToggle = $('sidebarToggle');
-    if (sidebarToggle) { sidebarToggle.addEventListener('click', function () {
-      if (els.sidebar) { els.sidebar.classList.toggle('collapsed'); }
-    }); }
+    if (sidebarToggle) {
+      sidebarToggle.addEventListener('click', function () {
+        if (els.sidebar) {
+          els.sidebar.classList.toggle('collapsed');
+        }
+      });
+    }
 
-    var importBtn = $('importBtn'), importFile = $('importFile');
+    var importBtn = $('importBtn'),
+      importFile = $('importFile');
     if (importBtn && importFile) {
-      importBtn.addEventListener('click', function () { importFile.click(); });
+      importBtn.addEventListener('click', function () {
+        importFile.click();
+      });
       importFile.addEventListener('change', function () {
         var f = importFile.files && importFile.files[0];
-        if (!f) { importFile.value = ''; return; }
-        if (f.name.toLowerCase().endsWith('.zip')) { importZipFile(f); }
-        else { importMapJson(f); }
+        if (!f) {
+          importFile.value = '';
+          return;
+        }
+        if (f.name.toLowerCase().endsWith('.zip')) {
+          importZipFile(f);
+        } else {
+          importMapJson(f);
+        }
         importFile.value = '';
       });
     }
     var exportBtn = $('exportBtn');
-    if (exportBtn) { exportBtn.addEventListener('click', exportMapJson); }
+    if (exportBtn) {
+      exportBtn.addEventListener('click', exportMapJson);
+    }
     var exportPngBtn = $('exportPngBtn');
-    if (exportPngBtn) { exportPngBtn.addEventListener('click', exportPng); }
+    if (exportPngBtn) {
+      exportPngBtn.addEventListener('click', exportPng);
+    }
 
-    var undoBtn = $('undoBtn'), redoBtn = $('redoBtn');
-    if (undoBtn) { undoBtn.addEventListener('click', undo); }
-    if (redoBtn) { redoBtn.addEventListener('click', redo); }
+    var undoBtn = $('undoBtn'),
+      redoBtn = $('redoBtn');
+    if (undoBtn) {
+      undoBtn.addEventListener('click', undo);
+    }
+    if (redoBtn) {
+      redoBtn.addEventListener('click', redo);
+    }
 
     if (els.searchInput) {
-      els.searchInput.addEventListener('input', function () { runSearch(els.searchInput.value); });
+      els.searchInput.addEventListener('input', function () {
+        runSearch(els.searchInput.value);
+      });
       els.searchInput.addEventListener('keydown', function (e) {
         e.stopPropagation();
-        if (e.key === 'Enter') { e.preventDefault(); cycleSearch(); }
-        if (e.key === 'Escape') { els.searchInput.value = ''; runSearch(''); els.searchInput.blur(); }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          cycleSearch();
+        }
+        if (e.key === 'Escape') {
+          els.searchInput.value = '';
+          runSearch('');
+          els.searchInput.blur();
+        }
       });
     }
 
     var tourBtn = $('tourBtn');
     if (tourBtn) {
-      tourBtn.addEventListener('click', function () { startTour(); });
+      tourBtn.addEventListener('click', function () {
+        startTour();
+      });
     }
 
     var tbAddSub = $('tbAddSub');
-    if (tbAddSub) { tbAddSub.addEventListener('click', addSubtopicAction); }
+    if (tbAddSub) {
+      tbAddSub.addEventListener('click', addSubtopicAction);
+    }
     var tbAddSibling = $('tbAddSibling');
-    if (tbAddSibling) { tbAddSibling.addEventListener('click', addSiblingAction); }
+    if (tbAddSibling) {
+      tbAddSibling.addEventListener('click', addSiblingAction);
+    }
     var tbDelete = $('tbDelete');
-    if (tbDelete) { tbDelete.addEventListener('click', deleteAction); }
+    if (tbDelete) {
+      tbDelete.addEventListener('click', deleteAction);
+    }
     var tbNotes = $('tbNotes');
-    if (tbNotes) { tbNotes.addEventListener('click', openNotesDrawer); }
+    if (tbNotes) {
+      tbNotes.addEventListener('click', openNotesDrawer);
+    }
     var tbLink = $('tbLink');
-    if (tbLink) { tbLink.addEventListener('click', openLinkModal); }
+    if (tbLink) {
+      tbLink.addEventListener('click', openLinkModal);
+    }
     var tbCode = $('tbCode');
-    if (tbCode) { tbCode.addEventListener('click', toggleCodeNode); }
+    if (tbCode) {
+      tbCode.addEventListener('click', toggleCodeNode);
+    }
     var tbRename = $('tbRename');
-    if (tbRename) { tbRename.addEventListener('click', function () {
-      if (ui.selectedIds.length) { startEdit(ui.selectedIds[ui.selectedIds.length - 1]); }
-    }); }
+    if (tbRename) {
+      tbRename.addEventListener('click', function () {
+        if (ui.selectedIds.length) {
+          startEdit(ui.selectedIds[ui.selectedIds.length - 1]);
+        }
+      });
+    }
 
     if (els.layoutSelect) {
       els.layoutSelect.addEventListener('change', function () {
         var map = getActiveMap();
-        if (!map) { return; }
+        if (!map) {
+          return;
+        }
         map.layout = els.layoutSelect.value;
         pushHistory();
         renderCanvas();
@@ -771,120 +1088,164 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
     }
 
     function buildColorGrid() {
-  if (!els.colorGrid) { return; }
-  els.colorGrid.innerHTML = '';
-  COLOR_PRESETS.forEach(function (hex) {
-    var b = document.createElement('button');
-    b.className = 'color-swatch';
-    b.type = 'button';
-    b.style.background = hex;
-    b.title = hex;
-    b.addEventListener('click', function () {
-      applyColorToSelection(hex);
+      if (!els.colorGrid) {
+        return;
+      }
+      els.colorGrid.innerHTML = '';
+      COLOR_PRESETS.forEach(function (hex) {
+        var b = document.createElement('button');
+        b.className = 'color-swatch';
+        b.type = 'button';
+        b.style.background = hex;
+        b.title = hex;
+        b.addEventListener('click', function () {
+          applyColorToSelection(hex);
+          hideColorPopover();
+        });
+        els.colorGrid.appendChild(b);
+      });
+
+      var def = document.createElement('button');
+      def.className = 'color-swatch color-swatch-default';
+      def.type = 'button';
+      def.title = 'Reset to default';
+      def.textContent = '×';
+      def.addEventListener('click', function () {
+        applyColorToSelection('default');
+        hideColorPopover();
+      });
+      els.colorGrid.appendChild(def);
+    }
+
+    function showColorPopover() {
+      if (!els.colorPopover) {
+        return;
+      }
+      els.colorPopover.hidden = false;
+
+      // Position above the toolbar button
+      var btn = $('tbColor');
+      if (!btn) {
+        return;
+      }
+      var r = btn.getBoundingClientRect();
+      var popW = 254;
+      var left = r.left + r.width / 2 - popW / 2;
+      left = Math.max(8, Math.min(left, window.innerWidth - popW - 8));
+      els.colorPopover.style.left = left + 'px';
+      els.colorPopover.style.bottom = window.innerHeight - r.top + 10 + 'px';
+    }
+
+    function hideColorPopover() {
+      if (els.colorPopover) {
+        els.colorPopover.hidden = true;
+      }
+    }
+
+    buildColorGrid();
+
+    var tbColorBtn = $('tbColor');
+    if (tbColorBtn) {
+      tbColorBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (els.colorPopover && els.colorPopover.hidden) {
+          showColorPopover();
+        } else {
+          hideColorPopover();
+        }
+      });
+    }
+
+    if (els.colorCustomInput) {
+      els.colorCustomInput.addEventListener('input', function () {
+        if (ui.selectedIds.length) {
+          applyColorToSelection(els.colorCustomInput.value);
+        }
+      });
+      els.colorCustomInput.addEventListener('click', function (e) {
+        e.stopPropagation();
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      if (!els.colorPopover || els.colorPopover.hidden) {
+        return;
+      }
+      if (els.colorPopover.contains(e.target)) {
+        return;
+      }
+      if (e.target === tbColorBtn || tbColorBtn.contains(e.target)) {
+        return;
+      }
       hideColorPopover();
     });
-    els.colorGrid.appendChild(b);
-  });
 
-  var def = document.createElement('button');
-  def.className = 'color-swatch color-swatch-default';
-  def.type = 'button';
-  def.title = 'Reset to default';
-  def.textContent = '×';
-  def.addEventListener('click', function () {
-    applyColorToSelection('default');
-    hideColorPopover();
-  });
-  els.colorGrid.appendChild(def);
-}
-
-function showColorPopover() {
-  if (!els.colorPopover) { return; }
-  els.colorPopover.hidden = false;
-
-  // Position above the toolbar button
-  var btn = $('tbColor');
-  if (!btn) { return; }
-  var r = btn.getBoundingClientRect();
-  var popW = 254;
-  var left = r.left + r.width / 2 - popW / 2;
-  left = Math.max(8, Math.min(left, window.innerWidth - popW - 8));
-  els.colorPopover.style.left = left + 'px';
-  els.colorPopover.style.bottom = (window.innerHeight - r.top + 10) + 'px';
-}
-
-function hideColorPopover() {
-  if (els.colorPopover) { els.colorPopover.hidden = true; }
-}
-
-buildColorGrid();
-
-var tbColorBtn = $('tbColor');
-if (tbColorBtn) {
-  tbColorBtn.addEventListener('click', function (e) {
-    e.stopPropagation();
-    if (els.colorPopover && els.colorPopover.hidden) {
-      showColorPopover();
-    } else {
-      hideColorPopover();
-    }
-  });
-}
-
-if (els.colorCustomInput) {
-  els.colorCustomInput.addEventListener('input', function () {
-    if (ui.selectedIds.length) { applyColorToSelection(els.colorCustomInput.value); }
-  });
-  els.colorCustomInput.addEventListener('click', function (e) { e.stopPropagation(); });
-}
-
-document.addEventListener('click', function (e) {
-  if (!els.colorPopover || els.colorPopover.hidden) { return; }
-  if (els.colorPopover.contains(e.target)) { return; }
-  if (e.target === tbColorBtn || tbColorBtn.contains(e.target)) { return; }
-  hideColorPopover();
-});
-
-// Also hide when Escape is pressed and no node is being edited
-window.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape' && els.colorPopover && !els.colorPopover.hidden) {
-    hideColorPopover();
-  }
-});
+    // Also hide when Escape is pressed and no node is being edited
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && els.colorPopover && !els.colorPopover.hidden) {
+        hideColorPopover();
+      }
+    });
 
     var notesCloseBtn = $('notesCloseBtn');
-    if (notesCloseBtn) { notesCloseBtn.addEventListener('click', function () { saveNotesFromDrawer(); closeNotesDrawer(); }); }
+    if (notesCloseBtn) {
+      notesCloseBtn.addEventListener('click', function () {
+        saveNotesFromDrawer();
+        closeNotesDrawer();
+      });
+    }
     var notesWriteTab = $('notesWriteTab');
-    if (notesWriteTab) { notesWriteTab.addEventListener('click', showWriteTab); }
+    if (notesWriteTab) {
+      notesWriteTab.addEventListener('click', showWriteTab);
+    }
     var notesPreviewTab = $('notesPreviewTab');
-    if (notesPreviewTab) { notesPreviewTab.addEventListener('click', function () { saveNotesFromDrawer(); showPreviewTab(); }); }
+    if (notesPreviewTab) {
+      notesPreviewTab.addEventListener('click', function () {
+        saveNotesFromDrawer();
+        showPreviewTab();
+      });
+    }
     if (els.notesTextarea) {
-      els.notesTextarea.addEventListener('keydown', function (e) { e.stopPropagation(); });
+      els.notesTextarea.addEventListener('keydown', function (e) {
+        e.stopPropagation();
+      });
       els.notesTextarea.addEventListener('blur', saveNotesFromDrawer);
     }
     if (els.notesTitleInput) {
-      els.notesTitleInput.addEventListener('keydown', function (e) { e.stopPropagation(); });
+      els.notesTitleInput.addEventListener('keydown', function (e) {
+        e.stopPropagation();
+      });
       els.notesTitleInput.addEventListener('blur', saveNotesFromDrawer);
     }
 
     var linkCancelBtn = $('linkCancelBtn');
-    if (linkCancelBtn) { linkCancelBtn.addEventListener('click', function () { hideModal('linkModal'); }); }
+    if (linkCancelBtn) {
+      linkCancelBtn.addEventListener('click', function () {
+        hideModal('linkModal');
+      });
+    }
     var unlinkBtn = $('unlinkBtn');
-    if (unlinkBtn) { unlinkBtn.addEventListener('click', function () {
-      var map = getActiveMap();
-      if (map && ui.linkTargetNodeId && map.nodes[ui.linkTargetNodeId]) {
-        map.nodes[ui.linkTargetNodeId].linkedMapId = null;
-        pushHistory();
-        renderCanvas();
-        scheduleSave();
-      }
-      hideModal('linkModal');
-    }); }
+    if (unlinkBtn) {
+      unlinkBtn.addEventListener('click', function () {
+        var map = getActiveMap();
+        if (map && ui.linkTargetNodeId && map.nodes[ui.linkTargetNodeId]) {
+          map.nodes[ui.linkTargetNodeId].linkedMapId = null;
+          pushHistory();
+          renderCanvas();
+          scheduleSave();
+        }
+        hideModal('linkModal');
+      });
+    }
 
     var codeModalSaveBtn = $('codeModalSaveBtn');
-    if (codeModalSaveBtn) { codeModalSaveBtn.addEventListener('click', saveCodeModal); }
+    if (codeModalSaveBtn) {
+      codeModalSaveBtn.addEventListener('click', saveCodeModal);
+    }
     var codeModalCancelBtn = $('codeModalCancelBtn');
-    if (codeModalCancelBtn) { codeModalCancelBtn.addEventListener('click', closeCodeModal); }
+    if (codeModalCancelBtn) {
+      codeModalCancelBtn.addEventListener('click', closeCodeModal);
+    }
 
     var BRACKET_PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' };
     var CLOSERS = { ')': '(', ']': '[', '}': '{' };
@@ -905,10 +1266,14 @@ window.addEventListener('keydown', function (e) {
         e.stopPropagation();
         var ta = this;
         var val = ta.value;
-        var s = ta.selectionStart, en = ta.selectionEnd;
+        var s = ta.selectionStart,
+          en = ta.selectionEnd;
 
         // ---------- Escape ----------
-        if (e.key === 'Escape') { closeCodeModal(); return; }
+        if (e.key === 'Escape') {
+          closeCodeModal();
+          return;
+        }
 
         // ---------- Tab: insert 2 spaces (selection-aware for multi-line indent) ----------
         if (e.key === 'Tab') {
@@ -917,13 +1282,19 @@ window.addEventListener('keydown', function (e) {
             // multi-line selection: indent/outdent every selected line
             var startLine = getLineStart(val, s);
             var endLine = val.indexOf('\n', en);
-            if (endLine === -1) { endLine = val.length; }
+            if (endLine === -1) {
+              endLine = val.length;
+            }
             var block = val.slice(startLine, endLine);
             var lines = block.split('\n');
             if (e.shiftKey) {
-              lines = lines.map(function (l) { return l.replace(/^ {1,2}/, ''); });
+              lines = lines.map(function (l) {
+                return l.replace(/^ {1,2}/, '');
+              });
             } else {
-              lines = lines.map(function (l) { return '  ' + l; });
+              lines = lines.map(function (l) {
+                return '  ' + l;
+              });
             }
             var newBlock = lines.join('\n');
             ta.value = val.slice(0, startLine) + newBlock + val.slice(endLine);
@@ -968,7 +1339,8 @@ window.addEventListener('keydown', function (e) {
         // ---------- Auto-close brackets/quotes ----------
         if (BRACKET_PAIRS[e.key] && s === en) {
           e.preventDefault();
-          var open = e.key, close = BRACKET_PAIRS[e.key];
+          var open = e.key,
+            close = BRACKET_PAIRS[e.key];
           ta.value = val.slice(0, s) + open + close + val.slice(en);
           ta.selectionStart = ta.selectionEnd = s + 1;
           return;
@@ -983,7 +1355,8 @@ window.addEventListener('keydown', function (e) {
 
         // ---------- Backspace: delete matching empty pair together ----------
         if (e.key === 'Backspace' && s === en && s > 0) {
-          var before = val[s - 1], after = val[s];
+          var before = val[s - 1],
+            after = val[s];
           if (BRACKET_PAIRS[before] === after) {
             e.preventDefault();
             ta.value = val.slice(0, s - 1) + val.slice(s + 1);
@@ -999,33 +1372,43 @@ window.addEventListener('keydown', function (e) {
     }
 
     var deleteSingleNodeBtn = $('deleteSingleNodeBtn');
-    if (deleteSingleNodeBtn) { deleteSingleNodeBtn.addEventListener('click', function () {
-      var map = getActiveMap();
-      if (map && ui.deleteTargetNodeId) {
-        deleteNodeOrphanChildren(map, ui.deleteTargetNodeId);
-        ui.selectedIds = [];
-        pushHistory();
-        renderCanvas();
-        scheduleSave();
-      }
-      hideModal('deleteModal');
-    }); }
+    if (deleteSingleNodeBtn) {
+      deleteSingleNodeBtn.addEventListener('click', function () {
+        var map = getActiveMap();
+        if (map && ui.deleteTargetNodeId) {
+          deleteNodeOrphanChildren(map, ui.deleteTargetNodeId);
+          ui.selectedIds = [];
+          pushHistory();
+          renderCanvas();
+          scheduleSave();
+        }
+        hideModal('deleteModal');
+      });
+    }
     var deleteBranchBtn = $('deleteBranchBtn');
-    if (deleteBranchBtn) { deleteBranchBtn.addEventListener('click', function () {
-      var map = getActiveMap();
-      if (map && ui.deleteTargetNodeId) {
-        deleteNodeBranch(map, ui.deleteTargetNodeId);
-        ui.selectedIds = [];
-        pushHistory();
-        renderCanvas();
-        scheduleSave();
-      }
-      hideModal('deleteModal');
-    }); }
+    if (deleteBranchBtn) {
+      deleteBranchBtn.addEventListener('click', function () {
+        var map = getActiveMap();
+        if (map && ui.deleteTargetNodeId) {
+          deleteNodeBranch(map, ui.deleteTargetNodeId);
+          ui.selectedIds = [];
+          pushHistory();
+          renderCanvas();
+          scheduleSave();
+        }
+        hideModal('deleteModal');
+      });
+    }
     var deleteCancelBtn = $('deleteCancelBtn');
-    if (deleteCancelBtn) { deleteCancelBtn.addEventListener('click', function () { hideModal('deleteModal'); }); }
+    if (deleteCancelBtn) {
+      deleteCancelBtn.addEventListener('click', function () {
+        hideModal('deleteModal');
+      });
+    }
 
-    window.addEventListener('resize', function () { /* no-op, viewport-relative */ });
+    window.addEventListener('resize', function () {
+      /* no-op, viewport-relative */
+    });
   }
 
   /* ---------------- INIT ---------------- */
@@ -1035,7 +1418,8 @@ window.addEventListener('keydown', function (e) {
     root.text = 'My First Mind Map';
     var c1 = addChildNode(map, root.id, 'Getting Started');
     var c2 = addChildNode(map, root.id, 'Ideas');
-    c1.notes = 'Double-click a node to edit it. Press Tab to add a subtopic, Enter to add a sibling.';
+    c1.notes =
+      'Double-click a node to edit it. Press Tab to add a subtopic, Enter to add a sibling.';
     c2.notes = 'Use the toolbar to color, add notes, or link nodes to other mind maps.';
     state.maps.push(map);
     state.activeMapId = map.id;
@@ -1044,10 +1428,14 @@ window.addEventListener('keydown', function (e) {
 
   function toggleCodeNode() {
     var map = getActiveMap();
-    if (!map || !ui.selectedIds.length) { return; }
+    if (!map || !ui.selectedIds.length) {
+      return;
+    }
     ui.selectedIds.forEach(function (id) {
       var node = map.nodes[id];
-      if (node) { node.isCode = !node.isCode; }
+      if (node) {
+        node.isCode = !node.isCode;
+      }
     });
     pushHistory();
     renderCanvas();
@@ -1060,17 +1448,17 @@ window.addEventListener('keydown', function (e) {
     if (new URLSearchParams(location.search).has('test')) {
       window.__ml = {
         // state
-        getState:        () => state,
+        getState: () => state,
         setState: (s) => {
-  state.folders = s.folders || [];
-  state.maps = s.maps || [];
-  state.activeMapId = s.activeMapId ?? null;
-},
-        getActiveMap:    () => getActiveMap(),
-        getMap:          (id) => getMap(id),
+          state.folders = s.folders || [];
+          state.maps = s.maps || [];
+          state.activeMapId = s.activeMapId ?? null;
+        },
+        getActiveMap: () => getActiveMap(),
+        getMap: (id) => getMap(id),
         // pure functions
-        computeLayout:   (m) => computeLayout(m),
-        visibleNodeIds:  (m) => visibleNodeIds(m),
+        computeLayout: (m) => computeLayout(m),
+        visibleNodeIds: (m) => visibleNodeIds(m),
         collectSubtreeIds,
         deleteNodeBranch,
         deleteNodeOrphanChildren,
@@ -1078,32 +1466,34 @@ window.addEventListener('keydown', function (e) {
         applySnapshot,
         subtreeSpan,
         levelOf,
-        clamp, escapeHtml, uid,
+        clamp,
+        escapeHtml,
+        uid,
         // history
-        getHistory:      () => ({ stack: history.stack.slice(), index: history.index }),
-        pushHistory:     () => pushHistory(),  
+        getHistory: () => ({ stack: history.stack.slice(), index: history.index }),
+        pushHistory: () => pushHistory(),
         // ui internals
-        getUi:           () => ui,
-        resolveNodeColor,   
+        getUi: () => ui,
+        resolveNodeColor,
       };
     }
 
     if (loadState()) {
-  state.maps.forEach(function (m) {
-    m.offsets = m.offsets || {};
-    m.layout = m.layout || 'star';
-    m.viewport = m.viewport || { pan: { x: 0, y: 0 }, zoom: 1 };
-    Object.keys(m.nodes || {}).forEach(function (id) {
-      var n = m.nodes[id];
-      n.color = n.color || 'default';
-      n.notes = n.notes || '';
-      n.children = n.children || [];
-    });
-  });
-  if (!state.activeMapId || !getMap(state.activeMapId)) {
-    state.activeMapId = state.maps.length ? state.maps[0].id : null;
-  }
-}
+      state.maps.forEach(function (m) {
+        m.offsets = m.offsets || {};
+        m.layout = m.layout || 'star';
+        m.viewport = m.viewport || { pan: { x: 0, y: 0 }, zoom: 1 };
+        Object.keys(m.nodes || {}).forEach(function (id) {
+          var n = m.nodes[id];
+          n.color = n.color || 'default';
+          n.notes = n.notes || '';
+          n.children = n.children || [];
+        });
+      });
+      if (!state.activeMapId || !getMap(state.activeMapId)) {
+        state.activeMapId = state.maps.length ? state.maps[0].id : null;
+      }
+    }
     if (!state.maps.length) {
       seedStarterMap();
     }
@@ -1113,21 +1503,21 @@ window.addEventListener('keydown', function (e) {
     ui.zoom = activeMap && activeMap.viewport ? activeMap.viewport.zoom : 1;
 
     setRenderHandlers({
-  showModal,
-  moveMapToFolder,
-  quickCreateMapInFolder,
-  renameFolder,
-  deleteFolder,
-  exportFolderAsZip,
-  exportUnfiledAsZip,
-  switchToMap,
-  renameMap,
-  deleteMap,
-  commitEdit,
-  cancelEdit,
-  startNodeResize,
-  openCodeModal,
-});
+      showModal,
+      moveMapToFolder,
+      quickCreateMapInFolder,
+      renameFolder,
+      deleteFolder,
+      exportFolderAsZip,
+      exportUnfiledAsZip,
+      switchToMap,
+      renameMap,
+      deleteMap,
+      commitEdit,
+      cancelEdit,
+      startNodeResize,
+      openCodeModal,
+    });
 
     resetHistoryForActiveMap();
     setupCanvasInteraction();
@@ -1140,7 +1530,9 @@ window.addEventListener('keydown', function (e) {
       setTimeout(promptForTour, 500);
     }
 
-    if (window.lucide) { lucide.createIcons(); }
+    if (window.lucide) {
+      lucide.createIcons();
+    }
 
     if (!ui.pan.x && !ui.pan.y) {
       centerOnRoot();

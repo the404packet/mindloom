@@ -3,7 +3,9 @@ import { freshPage, MindloomPage } from './helpers/MindloomPage';
 
 test.describe('undo / redo', () => {
   let ml: MindloomPage;
-  test.beforeEach(async ({ page }) => { ml = await freshPage(page); });
+  test.beforeEach(async ({ page }) => {
+    ml = await freshPage(page);
+  });
 
   test('undo reverts node add', async () => {
     const rootId = await ml.getRootId();

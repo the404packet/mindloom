@@ -9,18 +9,24 @@ export function snapshotMap(map) {
     rootId: map.rootId,
     nodes: map.nodes,
     offsets: map.offsets,
-    layout: map.layout
+    layout: map.layout,
   });
 }
 
 export function pushHistory() {
   var map = getActiveMap();
-  if (!map) { return; }
+  if (!map) {
+    return;
+  }
   var snap = snapshotMap(map);
-  if (history.index >= 0 && history.stack[history.index] === snap) { return; }
+  if (history.index >= 0 && history.stack[history.index] === snap) {
+    return;
+  }
   history.stack = history.stack.slice(0, history.index + 1);
   history.stack.push(snap);
-  if (history.stack.length > HISTORY_CAP) { history.stack.shift(); }
+  if (history.stack.length > HISTORY_CAP) {
+    history.stack.shift();
+  }
   history.index = history.stack.length - 1;
 }
 
@@ -32,7 +38,9 @@ export function resetHistoryForActiveMap() {
 
 export function applySnapshot(snap) {
   var map = getActiveMap();
-  if (!map || !snap) { return; }
+  if (!map || !snap) {
+    return;
+  }
   var data = JSON.parse(snap);
   map.rootId = data.rootId;
   map.nodes = data.nodes;
@@ -47,14 +55,18 @@ export function applySnapshot(snap) {
  */
 
 export function undoStep() {
-  if (history.index <= 0) { return false; }
+  if (history.index <= 0) {
+    return false;
+  }
   history.index--;
   applySnapshot(history.stack[history.index]);
   return true;
 }
 
 export function redoStep() {
-  if (history.index >= history.stack.length - 1) { return false; }
+  if (history.index >= history.stack.length - 1) {
+    return false;
+  }
   history.index++;
   applySnapshot(history.stack[history.index]);
   return true;

@@ -12,7 +12,7 @@ export function createNode(text, parentId) {
     collapsed: false,
     color: 'default',
     notes: '',
-    linkedMapId: null
+    linkedMapId: null,
   };
 }
 
@@ -26,7 +26,7 @@ export function createMap(name, folderId) {
     nodes: {},
     offsets: {},
     layout: 'star',
-    viewport: { pan: { x: 0, y: 0 }, zoom: 1 }
+    viewport: { pan: { x: 0, y: 0 }, zoom: 1 },
   };
   map.nodes[root.id] = root;
   return map;
@@ -36,12 +36,16 @@ export function createMap(name, folderId) {
 
 export function getMap(id) {
   for (var i = 0; i < state.maps.length; i++) {
-    if (state.maps[i].id === id) { return state.maps[i]; }
+    if (state.maps[i].id === id) {
+      return state.maps[i];
+    }
   }
   return null;
 }
 
-export function getActiveMap() { return getMap(state.activeMapId); }
+export function getActiveMap() {
+  return getMap(state.activeMapId);
+}
 
 /* ---------------- MUTATION ---------------- */
 
@@ -49,7 +53,9 @@ export function addChildNode(map, parentId, text) {
   var node = createNode(text || '', parentId);
   map.nodes[node.id] = node;
   var parent = map.nodes[parentId];
-  if (parent) { parent.children.push(node.id); }
+  if (parent) {
+    parent.children.push(node.id);
+  }
   return node;
 }
 
@@ -74,14 +80,18 @@ export function collectSubtreeIds(map, nodeId, out) {
   out.push(nodeId);
   var node = map.nodes[nodeId];
   if (node) {
-    node.children.forEach(function (c) { collectSubtreeIds(map, c, out); });
+    node.children.forEach(function (c) {
+      collectSubtreeIds(map, c, out);
+    });
   }
   return out;
 }
 
 export function deleteNodeOrphanChildren(map, nodeId) {
   var node = map.nodes[nodeId];
-  if (!node) { return; }
+  if (!node) {
+    return;
+  }
   var parentId = node.parentId;
   var parent = parentId ? map.nodes[parentId] : null;
   if (parent) {
@@ -91,7 +101,9 @@ export function deleteNodeOrphanChildren(map, nodeId) {
     Array.prototype.splice.apply(parent.children, args);
     childIds.forEach(function (cid) {
       var c = map.nodes[cid];
-      if (c) { c.parentId = parentId; }
+      if (c) {
+        c.parentId = parentId;
+      }
     });
   } else {
     // deleting root with orphan option: promote first child as new root if exists
@@ -110,14 +122,20 @@ export function deleteNodeOrphanChildren(map, nodeId) {
 }
 
 export function deleteNodeBranch(map, nodeId) {
-  if (!map || map.rootId === nodeId) { return; } // NEVER allow root node deletion
+  if (!map || map.rootId === nodeId) {
+    return;
+  } // NEVER allow root node deletion
   var node = map.nodes[nodeId];
-  if (!node) { return; }
+  if (!node) {
+    return;
+  }
   var parentId = node.parentId;
   var parent = parentId ? map.nodes[parentId] : null;
   if (parent) {
     var idx = parent.children.indexOf(nodeId);
-    if (idx > -1) { parent.children.splice(idx, 1); }
+    if (idx > -1) {
+      parent.children.splice(idx, 1);
+    }
   }
   var ids = collectSubtreeIds(map, nodeId);
   ids.forEach(function (id) {

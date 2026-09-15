@@ -3,7 +3,9 @@ import { freshPage, MindloomPage } from './helpers/MindloomPage';
 
 test.describe('keyboard shortcuts', () => {
   let ml: MindloomPage;
-  test.beforeEach(async ({ page }) => { ml = await freshPage(page); });
+  test.beforeEach(async ({ page }) => {
+    ml = await freshPage(page);
+  });
 
   test('Ctrl+N opens new-map modal', async ({ page }) => {
     await page.keyboard.press('Control+N');

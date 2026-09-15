@@ -1,13 +1,11 @@
-import {
-  STORAGE_KEY, SAVE_DEBOUNCE_MS,
-} from './constants.js';
+import { STORAGE_KEY, SAVE_DEBOUNCE_MS } from './constants.js';
 
 /* ---------------- MODULE-LEVEL SINGLETONS ---------------- */
 
 export const state = {
-  folders: [],   // {id, name, parentId}
-  maps: [],      // {id, name, folderId, rootId, nodes:{}, offsets:{}, layout, viewport:{pan,zoom}}
-  activeMapId: null
+  folders: [], // {id, name, parentId}
+  maps: [], // {id, name, folderId, rootId, nodes:{}, offsets:{}, layout, viewport:{pan,zoom}}
+  activeMapId: null,
 };
 
 export const ui = {
@@ -33,7 +31,7 @@ export const ui = {
   draggedMapId: null,
   expandedNodes: new Set(),
   pendingNewNodeId: null,
-  lastPositions: {},              
+  lastPositions: {},
   pendingFolderParentId: null,
 };
 
@@ -53,9 +51,13 @@ let saveTimer = null;
 export function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) { return false; }
+    if (!raw) {
+      return false;
+    }
     const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.maps) { return false; }
+    if (!parsed || !parsed.maps) {
+      return false;
+    }
 
     state.folders = parsed.folders || [];
     state.maps = parsed.maps || [];
@@ -76,7 +78,9 @@ export function persistNow() {
 }
 
 export function scheduleSave() {
-  if (saveTimer) { clearTimeout(saveTimer); }
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+  }
   saveTimer = setTimeout(function () {
     saveTimer = null;
     persistNow();

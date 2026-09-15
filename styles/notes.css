@@ -4,7 +4,8 @@
 
 .notes-drawer {
   position: fixed;
-  top: 0; right: 0;
+  top: 0;
+  right: 0;
   width: 340px;
   height: 100vh;
   background: var(--bg-sidebar);
@@ -16,10 +17,14 @@
   transition: transform 0.22s ease;
   z-index: 40;
 }
-.notes-drawer.open { transform: translateX(0); }
+.notes-drawer.open {
+  transform: translateX(0);
+}
 
 .drawer-header {
-  display: flex; align-items: center; gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 14px 14px 10px;
   border-bottom: 1px solid var(--border-color);
 }
@@ -33,9 +38,15 @@
   font-size: 13px;
   outline: none;
 }
-.notes-title-input:focus { border-color: var(--accent); }
+.notes-title-input:focus {
+  border-color: var(--accent);
+}
 
-.drawer-tabs { display: flex; gap: 4px; padding: 10px 14px 0; }
+.drawer-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px 0;
+}
 .drawer-tab {
   background: transparent;
   border: none;
@@ -46,7 +57,10 @@
   cursor: pointer;
   border-bottom: 2px solid transparent;
 }
-.drawer-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.drawer-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
 
 .notes-textarea {
   flex: 1;
@@ -61,7 +75,9 @@
   resize: none;
   outline: none;
 }
-.notes-textarea:focus { border-color: var(--accent); }
+.notes-textarea:focus {
+  border-color: var(--accent);
+}
 
 .notes-preview {
   flex: 1;
@@ -74,9 +90,19 @@
   font-size: 13px;
   line-height: 1.6;
 }
-.notes-preview h1, .notes-preview h2, .notes-preview h3 { color: var(--text-primary); }
-.notes-preview code { background: var(--bg-card-hover); padding: 1px 5px; border-radius: 4px; }
-.notes-preview a { color: var(--accent); }
+.notes-preview h1,
+.notes-preview h2,
+.notes-preview h3 {
+  color: var(--text-primary);
+}
+.notes-preview code {
+  background: var(--bg-card-hover);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.notes-preview a {
+  color: var(--accent);
+}
 
 /* ---- Themed scrollbar (Firefox) ---- */
 .notes-textarea,

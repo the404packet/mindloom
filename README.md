@@ -37,6 +37,7 @@ lightweight enough to be fun, and honest enough to keep your data on your device
 ## Features
 
 **Canvas**
+
 - Star, downward-tree, and right-facing-tree layouts — switch anytime without losing content
 - Organically curved bezier connections
 - Pan (drag), zoom (wheel, 0.15×–3.5×), recentre (double-click empty space)
@@ -44,6 +45,7 @@ lightweight enough to be fun, and honest enough to keep your data on your device
 - Per-node manual offsets and resizing
 
 **Nodes**
+
 - Inline editing (double-click, `F2`, or `Space`)
 - 18 colour presets + custom hex picker
 - Collapsible subtrees with a per-node toggle
@@ -53,17 +55,20 @@ lightweight enough to be fun, and honest enough to keep your data on your device
 - **Cross-map linking** — link a node to another map; click to jump
 
 **Organisation**
+
 - Sidebar folders with drag-and-drop
 - Nested folders to any depth
 - Search across every node (`Ctrl+F`), with match cycling
 - Full undo / redo (`Ctrl+Z` / `Ctrl+Y`), 30-step history
 
 **Import / Export**
+
 - **JSON** — single map, human-readable, re-importable
 - **ZIP** — a whole folder, with a manifest and cross-linked maps included
 - **PNG** — canvas-rendered image with a branded header
 
 **Polish**
+
 - Guided first-visit tour (via Driver.js) with skip / step-through
 - Themed scrollbars, Lucide icons throughout
 - XSS-safe markdown rendering

@@ -3,7 +3,9 @@ import { freshPage, MindloomPage } from './helpers/MindloomPage';
 
 test.describe('notes drawer', () => {
   let ml: MindloomPage;
-  test.beforeEach(async ({ page }) => { ml = await freshPage(page); });
+  test.beforeEach(async ({ page }) => {
+    ml = await freshPage(page);
+  });
 
   test('opens, saves notes, and shows indicator dot', async ({ page }) => {
     const rootId = await ml.getRootId();
@@ -33,7 +35,10 @@ test.describe('notes drawer', () => {
 
   test('XSS in notes does not execute', async ({ page }) => {
     let alerted = false;
-    page.on('dialog', d => { alerted = true; d.dismiss(); });
+    page.on('dialog', (d) => {
+      alerted = true;
+      d.dismiss();
+    });
 
     const rootId = await ml.getRootId();
     await ml.clickNode(rootId);

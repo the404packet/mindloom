@@ -5,7 +5,9 @@ import { freshPage, MindloomPage } from './helpers/MindloomPage';
 
 test.describe('import / export', () => {
   let ml: MindloomPage;
-  test.beforeEach(async ({ page }) => { ml = await freshPage(page); });
+  test.beforeEach(async ({ page }) => {
+    ml = await freshPage(page);
+  });
 
   test('JSON export → re-import roundtrip preserves structure', async ({ page }, testInfo) => {
     // edit something identifiable
@@ -77,7 +79,10 @@ test.describe('import / export', () => {
 
   test('importing malformed JSON shows an alert and does not crash', async ({ page }, testInfo) => {
     let alerted = '';
-    page.on('dialog', async d => { alerted = d.message(); await d.accept(); });
+    page.on('dialog', async (d) => {
+      alerted = d.message();
+      await d.accept();
+    });
 
     const bogus = path.join(testInfo.outputPath(), 'bogus.json');
     await fs.writeFile(bogus, '{"not":"a map"}');

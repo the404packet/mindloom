@@ -2,7 +2,9 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { loadApp } from './helpers/loadApp';
 
 let ml: any;
-beforeAll(async () => { ml = await loadApp(); });
+beforeAll(async () => {
+  ml = await loadApp();
+});
 
 describe('computeLayout', () => {
   it('places root at origin for star layout', () => {
@@ -11,8 +13,8 @@ describe('computeLayout', () => {
       layout: 'star',
       offsets: {},
       nodes: {
-        r: { id:'r', text:'r', parentId:null, children:['a'], collapsed:false },
-        a: { id:'a', text:'a', parentId:'r', children:[], collapsed:false },
+        r: { id: 'r', text: 'r', parentId: null, children: ['a'], collapsed: false },
+        a: { id: 'a', text: 'a', parentId: 'r', children: [], collapsed: false },
       },
     };
     const pos = ml.computeLayout(map);
@@ -22,11 +24,13 @@ describe('computeLayout', () => {
 
   it('down layout increases y with depth', () => {
     const map = {
-      rootId: 'r', layout: 'down', offsets: {},
+      rootId: 'r',
+      layout: 'down',
+      offsets: {},
       nodes: {
-        r: { id:'r', parentId:null, children:['a'], collapsed:false },
-        a: { id:'a', parentId:'r', children:['b'], collapsed:false },
-        b: { id:'b', parentId:'a', children:[], collapsed:false },
+        r: { id: 'r', parentId: null, children: ['a'], collapsed: false },
+        a: { id: 'a', parentId: 'r', children: ['b'], collapsed: false },
+        b: { id: 'b', parentId: 'a', children: [], collapsed: false },
       },
     };
     const pos = ml.computeLayout(map);
@@ -36,10 +40,12 @@ describe('computeLayout', () => {
 
   it('applies manual offsets on top of computed position', () => {
     const map = {
-      rootId: 'r', layout: 'star', offsets: { a: { dx: 100, dy: 50 } },
+      rootId: 'r',
+      layout: 'star',
+      offsets: { a: { dx: 100, dy: 50 } },
       nodes: {
-        r: { id:'r', parentId:null, children:['a'], collapsed:false },
-        a: { id:'a', parentId:'r', children:[], collapsed:false },
+        r: { id: 'r', parentId: null, children: ['a'], collapsed: false },
+        a: { id: 'a', parentId: 'r', children: [], collapsed: false },
       },
     };
     const pos = ml.computeLayout(map);
@@ -48,14 +54,16 @@ describe('computeLayout', () => {
 
   it('collapsed subtrees do not affect sibling positions', () => {
     const map = {
-      rootId:'r', layout:'right', offsets:{},
+      rootId: 'r',
+      layout: 'right',
+      offsets: {},
       nodes: {
-        r: { id:'r', parentId:null, children:['a','b'], collapsed:false },
-        a: { id:'a', parentId:'r', children:['a1','a2','a3'], collapsed:true },
-        a1:{ id:'a1', parentId:'a', children:[], collapsed:false },
-        a2:{ id:'a2', parentId:'a', children:[], collapsed:false },
-        a3:{ id:'a3', parentId:'a', children:[], collapsed:false },
-        b: { id:'b', parentId:'r', children:[], collapsed:false },
+        r: { id: 'r', parentId: null, children: ['a', 'b'], collapsed: false },
+        a: { id: 'a', parentId: 'r', children: ['a1', 'a2', 'a3'], collapsed: true },
+        a1: { id: 'a1', parentId: 'a', children: [], collapsed: false },
+        a2: { id: 'a2', parentId: 'a', children: [], collapsed: false },
+        a3: { id: 'a3', parentId: 'a', children: [], collapsed: false },
+        b: { id: 'b', parentId: 'r', children: [], collapsed: false },
       },
     };
     const pos = ml.computeLayout(map);

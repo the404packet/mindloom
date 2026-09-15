@@ -35,11 +35,21 @@ export class MindloomPage {
   }
 
   // ---- locators ----
-  node(id: string): Locator { return this.page.locator(`.mm-node[data-id="${id}"]`); }
-  nodeByText(text: string): Locator { return this.page.locator('.mm-node', { hasText: text }); }
-  root(): Locator { return this.page.locator('.mm-node.level-0').first(); }
-  selected(): Locator { return this.page.locator('.mm-node.selected'); }
-  collapseToggles(): Locator { return this.page.locator('.node-toggle'); }
+  node(id: string): Locator {
+    return this.page.locator(`.mm-node[data-id="${id}"]`);
+  }
+  nodeByText(text: string): Locator {
+    return this.page.locator('.mm-node', { hasText: text });
+  }
+  root(): Locator {
+    return this.page.locator('.mm-node.level-0').first();
+  }
+  selected(): Locator {
+    return this.page.locator('.mm-node.selected');
+  }
+  collapseToggles(): Locator {
+    return this.page.locator('.node-toggle');
+  }
 
   // ---- interaction ----
   async clickNode(id: string, options?: { modifiers?: Modifier[] }) {
@@ -63,21 +73,39 @@ export class MindloomPage {
     await input.press('Enter');
   }
 
-  async addSubtopicViaToolbar() { await this.page.locator('#tbAddSub').click(); }
-  async addSiblingViaToolbar() { await this.page.locator('#tbAddSibling').click(); }
-  async deleteSelected() { await this.page.locator('#tbDelete').click(); }
-  async undo() { await this.page.locator('#undoBtn').click(); }
-  async redo() { await this.page.locator('#redoBtn').click(); }
+  async addSubtopicViaToolbar() {
+    await this.page.locator('#tbAddSub').click();
+  }
+  async addSiblingViaToolbar() {
+    await this.page.locator('#tbAddSibling').click();
+  }
+  async deleteSelected() {
+    await this.page.locator('#tbDelete').click();
+  }
+  async undo() {
+    await this.page.locator('#undoBtn').click();
+  }
+  async redo() {
+    await this.page.locator('#redoBtn').click();
+  }
 
   // ---- state introspection ----
-  async getState() { return this.page.evaluate(() => (window as any).__ml.getState()); }
-  async getActiveMap() { return this.page.evaluate(() => (window as any).__ml.getActiveMap()); }
-  async getHistory() { return this.page.evaluate(() => (window as any).__ml.getHistory()); }
+  async getState() {
+    return this.page.evaluate(() => (window as any).__ml.getState());
+  }
+  async getActiveMap() {
+    return this.page.evaluate(() => (window as any).__ml.getActiveMap());
+  }
+  async getHistory() {
+    return this.page.evaluate(() => (window as any).__ml.getHistory());
+  }
   async getVisibleNodeIdsFromState(): Promise<string[]> {
-    return this.page.evaluate(() => (window as any).__ml.visibleNodeIds((window as any).__ml.getActiveMap()));
+    return this.page.evaluate(() =>
+      (window as any).__ml.visibleNodeIds((window as any).__ml.getActiveMap())
+    );
   }
   async getNodeIdsFromDom(): Promise<string[]> {
-    return this.page.$$eval('.mm-node', els => els.map(e => (e as HTMLElement).dataset.id!));
+    return this.page.$$eval('.mm-node', (els) => els.map((e) => (e as HTMLElement).dataset.id!));
   }
   async getRootId(): Promise<string> {
     return this.page.evaluate(() => (window as any).__ml.getActiveMap().rootId);

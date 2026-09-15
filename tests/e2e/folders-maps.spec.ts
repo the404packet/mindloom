@@ -3,7 +3,9 @@ import { freshPage, MindloomPage } from './helpers/MindloomPage';
 
 test.describe('folders and maps', () => {
   let ml: MindloomPage;
-  test.beforeEach(async ({ page }) => { ml = await freshPage(page); });
+  test.beforeEach(async ({ page }) => {
+    ml = await freshPage(page);
+  });
 
   test('creates a new map via modal and switches to it', async ({ page }) => {
     await page.locator('#newMapBtn').click();
@@ -51,7 +53,7 @@ test.describe('folders and maps', () => {
     await head.locator('[data-action="add-map"]').click();
     await page.locator('#renameCancelBtn').click();
 
-    page.on('dialog', d => d.accept());
+    page.on('dialog', (d) => d.accept());
     await head.hover();
     await head.locator('[data-action="delete"]').click();
 
@@ -60,7 +62,7 @@ test.describe('folders and maps', () => {
   });
 
   test('cannot delete the last remaining map', async ({ page }) => {
-    page.on('dialog', d => d.accept());
+    page.on('dialog', (d) => d.accept());
     const item = ml.folderList.locator('.map-item').first();
     await item.hover();
     await item.locator('.map-del').click();

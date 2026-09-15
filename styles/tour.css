@@ -17,8 +17,12 @@
 }
 
 @keyframes tourPromptFadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .tour-prompt-card {
@@ -34,8 +38,14 @@
 }
 
 @keyframes tourPromptCardIn {
-  from { transform: scale(0.94) translateY(8px); opacity: 0; }
-  to   { transform: scale(1)    translateY(0);   opacity: 1; }
+  from {
+    transform: scale(0.94) translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
 }
 
 .tour-prompt-card h3 {
@@ -116,13 +126,17 @@
   border-color: var(--accent);
 }
 
-.driver-popover.mindloom-tour-popover .driver-popover-navigation-btns button.driver-popover-next-btn {
+.driver-popover.mindloom-tour-popover
+  .driver-popover-navigation-btns
+  button.driver-popover-next-btn {
   background: linear-gradient(135deg, var(--accent), var(--accent-hover));
   color: #fff;
   border-color: transparent;
 }
 
-.driver-popover.mindloom-tour-popover .driver-popover-navigation-btns button.driver-popover-next-btn:hover {
+.driver-popover.mindloom-tour-popover
+  .driver-popover-navigation-btns
+  button.driver-popover-next-btn:hover {
   box-shadow: var(--shadow-glow);
 }
 

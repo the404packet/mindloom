@@ -2,7 +2,9 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { loadApp } from './helpers/loadApp';
 
 let ml: any;
-beforeAll(async () => { ml = await loadApp(); });
+beforeAll(async () => {
+  ml = await loadApp();
+});
 
 describe('utils', () => {
   it('clamp', () => {

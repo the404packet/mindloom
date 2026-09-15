@@ -3,7 +3,9 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { loadApp } from './helpers/loadApp';
 
 let ml: any;
-beforeAll(async () => { ml = await loadApp(); });
+beforeAll(async () => {
+  ml = await loadApp();
+});
 
 /* ------------------------------------------------------------------ */
 /*  Fixture types                                                      */
@@ -12,7 +14,7 @@ beforeAll(async () => { ml = await loadApp(); });
 type TestNode = {
   id: string;
   text: string;
-  parentId: string | null;             // NOT `null` only — mutations assign 'r'
+  parentId: string | null; // NOT `null` only — mutations assign 'r'
   children: string[];
   collapsed: boolean;
   color: string;
@@ -30,16 +32,49 @@ type TestMap = {
   nodes: Record<string, TestNode>;
 };
 
-function makeMap(): TestMap {          // ← explicit return type is the key
+function makeMap(): TestMap {
+  // ← explicit return type is the key
   return {
     rootId: 'r',
     layout: 'star',
     offsets: {},
     nodes: {
-      r:  { id:'r',  text:'root', parentId:null, children:['a','b'], collapsed:false, color:'default', notes:'' },
-      a:  { id:'a',  text:'a',    parentId:'r',  children:['a1'],    collapsed:false, color:'default', notes:'' },
-      a1: { id:'a1', text:'a1',   parentId:'a',  children:[],        collapsed:false, color:'default', notes:'' },
-      b:  { id:'b',  text:'b',    parentId:'r',  children:[],        collapsed:false, color:'default', notes:'' },
+      r: {
+        id: 'r',
+        text: 'root',
+        parentId: null,
+        children: ['a', 'b'],
+        collapsed: false,
+        color: 'default',
+        notes: '',
+      },
+      a: {
+        id: 'a',
+        text: 'a',
+        parentId: 'r',
+        children: ['a1'],
+        collapsed: false,
+        color: 'default',
+        notes: '',
+      },
+      a1: {
+        id: 'a1',
+        text: 'a1',
+        parentId: 'a',
+        children: [],
+        collapsed: false,
+        color: 'default',
+        notes: '',
+      },
+      b: {
+        id: 'b',
+        text: 'b',
+        parentId: 'r',
+        children: [],
+        collapsed: false,
+        color: 'default',
+        notes: '',
+      },
     },
   };
 }

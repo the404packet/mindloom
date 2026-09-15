@@ -30,10 +30,16 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.tb-btn:hover { background: var(--bg-card-hover); }
+.tb-btn:hover {
+  background: var(--bg-card-hover);
+}
 
-.tb-danger { color: #fca5a5; }
-.tb-danger:hover { background: rgba(239,68,68,0.15); }
+.tb-danger {
+  color: #fca5a5;
+}
+.tb-danger:hover {
+  background: rgba(239, 68, 68, 0.15);
+}
 
 .tb-select {
   background: var(--bg-card);
@@ -45,18 +51,29 @@
   cursor: pointer;
 }
 
-.tb-divider { width: 1px; height: 22px; background: var(--border-color); }
+.tb-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border-color);
+}
 
 /* ---- Legacy color dots (dead code — safe to delete once you confirm) ---- */
-.color-dots { display: flex; gap: 5px; padding: 0 4px; }
+.color-dots {
+  display: flex;
+  gap: 5px;
+  padding: 0 4px;
+}
 .color-dot {
-  width: 16px; height: 16px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255,255,255,0.15);
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
   cursor: pointer;
   padding: 0;
 }
-.color-dot:hover { transform: scale(1.15); }
+.color-dot:hover {
+  transform: scale(1.15);
+}
 
 /* ---- Responsive: hide text labels on narrow viewports ---- */
 @media (max-width: 1100px) {
@@ -76,5 +93,8 @@
     font-size: 11px;
     padding: 6px 8px;
   }
-  .color-dots { gap: 3px; padding: 0 2px; }
+  .color-dots {
+    gap: 3px;
+    padding: 0 2px;
+  }
 }
