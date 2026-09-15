@@ -7,22 +7,24 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:unit": "vitest run",
-    "test": "npm run test:unit && npm run test:e2e"
+    "test": "npm run test:unit && npm run test:e2e",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.5.1",
     "eslint": "^10.10.0",
     "eslint-config-prettier": "^10.1.8",
+    "husky": "^9.1.7",
     "jsdom": "^29.1.1",
+    "lint-staged": "^17.5.1",
     "prettier": "^3.9.6",
     "serve": "^14.2.6",
     "typescript": "^7.0.2",
     "vitest": "^4.1.11"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx}": [
-      "eslint --fix",
+    "*.{js,ts,mts}": [
       "prettier --write"
     ],
     "*.{css,html,json,md,yml,yaml}": [
