@@ -71,3 +71,5 @@ export function uniqueFilename(baseName, usedNames) {
   usedNames[candidate.toLowerCase()] = true;
   return candidate;
 }
+// test
+const x = 1;
