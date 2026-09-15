@@ -1,60 +1,69 @@
-![mindloom Banner](banner.png)
+<div align="center">
 
-**mindloom** is a premium, lightweight, dark-mode-first mind mapping application built to match the simplicity and speed of Excalidraw, with the structural power of XMind.
+<img src="banner.png" alt="mindloom" width="420" />
 
----
+### Think in trees. Ship in browser.
 
-## 🚀 Key Features
+A mind-mapping app that runs entirely in your browser — no backend, no
+account, no build step. Just ideas, connected.
 
-* **✨ Organically Curved Connections**: Connected nodes curve organically, flowing beautifully between parent and subtopics.
-* **🖱️ Shift + Drag Select**: Hold `Shift` and drag the mouse on the canvas to draw a box select marquee to select multiple nodes instantly.
-* **📁 Sidebar Folders & Drag-and-Drop**: Easily create folder groups in the sidebar and categorize your mindmaps by dragging and dropping them into folders.
-* **🎨 Custom Node Highlighting**: Color-code individual nodes (Red, Orange, Green, Slate) to track item priorities or state.
-* **🏷️ Tags**: Add tag labels to nodes (e.g. `TODO`, `IDEA`) for quick referencing.
-* **🔍 Search & Navigate (Ctrl + F)**: Quickly search nodes; press Enter to auto-pan and cycle focus directly onto matching nodes.
-* **📝 Notes Drawer**: Write detailed notes or markdown descriptions in a dedicated side-drawer when selecting any node.
-* **⏳ Undo / Redo (Ctrl + Z / Ctrl + Y)**: Complete local state undo/redo manager so you never lose work.
-* **🖼️ PNG & JSON Exports**: Export your map as a high-quality Canvas-rendered PNG image or import/export it as a JSON file.
-* **📂 Automated Saving**: Automatically syncs and exports all mindmap data as JSON files to the local `./mindmaps/` directory.
+[**Live demo**](https://your-demo-url) · [**Docs**](./docs) · [**Roadmap**](./docs/ROADMAP.md)
+
+</div>
 
 ---
 
-## 🛠️ Tech Stack & Architecture
+## What it is
 
-* **Frontend**: HTML5, Vanilla CSS3 (Custom Properties, Grid & Flexbox), and Vanilla JS.
-* **Backend**: Node.js & Express server serving files and managing CRUD operations on the local file system.
-* **Storage**: Local Storage (instant client availability) + File System (automated exports in the `./mindmaps` directory).
+**mindloom** is a lightweight, dark-mode-first mind-mapping tool built for
+people who think in branches. It sits somewhere between the loose,
+pen-and-paper feel of Excalidraw and the structural rigor of XMind — but
+without the signup wall or the cloud bill.
 
----
+Everything happens on your machine. Your maps live in `localStorage`, not
+on someone's server. You can close the tab, come back a month later, and
+your work is exactly where you left it.
 
-## 📦 Getting Started
+## Why it exists
 
-1. Clone or navigate to the project directory.
-2. Install Node.js dependencies:
-   ```bash
-   npm install
-   ```
-3. Run the development server:
-   ```bash
-   npm start
-   ```
-4. Open the application:
-   * **[http://localhost:3000](http://localhost:3000)**
+Most mind-mapping apps make you choose:
 
----
+- **Simple tools** (Excalidraw) — great for sketching, terrible for structure.
+- **Structured tools** (XMind, MindMeister) — great for structure, but they own your data.
 
-## 🔑 Keyboard Shortcuts
+mindloom is the missing third option: structured enough to be serious,
+lightweight enough to be fun, and honest enough to keep your data on your device.
 
-| Shortcut | Action |
-| --- | --- |
-| `Tab` | Add Subtopic (Child node) |
-| `Enter` | Add Sibling Topic |
-| `Space` / `F2` | Edit active node text |
-| `Delete` / `Backspace` | Delete selected node (choose to Orphan or Delete Tree) |
-| `Ctrl + N` | Create a new mindmap |
-| `Ctrl + F` | Focus Search Bar |
-| `Ctrl + Z` | Undo last action |
-| `Ctrl + Y` | Redo action |
-| `Shift + Mouse Drag` | Rectangular box selection |
-| `Mouse Wheel` | Zoom in / Zoom out |
-| `Mouse Drag` | Pan canvas |
+## Features
+
+**Canvas**
+- Star, downward-tree, and right-facing-tree layouts — switch anytime without losing content
+- Organically curved bezier connections
+- Pan (drag), zoom (wheel, 0.15×–3.5×), recentre (double-click empty space)
+- Marquee selection (`Shift` + drag) and multi-select (`Ctrl`/`Cmd` + click)
+- Per-node manual offsets and resizing
+
+**Nodes**
+- Inline editing (double-click, `F2`, or `Space`)
+- 18 colour presets + custom hex picker
+- Collapsible subtrees with a per-node toggle
+- Long-text clamping with "Show more"
+- **Code nodes** — a full code editor with bracket auto-close, indent-aware Enter, and Tab handling
+- **Notes drawer** — markdown notes per node, sanitised with DOMPurify, with a live preview tab
+- **Cross-map linking** — link a node to another map; click to jump
+
+**Organisation**
+- Sidebar folders with drag-and-drop
+- Nested folders to any depth
+- Search across every node (`Ctrl+F`), with match cycling
+- Full undo / redo (`Ctrl+Z` / `Ctrl+Y`), 30-step history
+
+**Import / Export**
+- **JSON** — single map, human-readable, re-importable
+- **ZIP** — a whole folder, with a manifest and cross-linked maps included
+- **PNG** — canvas-rendered image with a branded header
+
+**Polish**
+- Guided first-visit tour (via Driver.js) with skip / step-through
+- Themed scrollbars, Lucide icons throughout
+- XSS-safe markdown rendering
