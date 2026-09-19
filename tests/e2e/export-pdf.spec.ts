@@ -1,67 +1,60 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, Page } from '@playwright/test';
 import { freshPage, MindloomPage } from './helpers/MindloomPage';
 
 test.describe('PDF export', () => {
   let ml: MindloomPage;
-  test.beforeEach(async ({ page }) => {
+  let exportPage: Page;
+
+  test.beforeEach(async ({ page, context }) => {
     ml = await freshPage(page);
+
+    await page.locator('#exportBtn').click();
+    [exportPage] = await Promise.all([
+      context.waitForEvent('page'),
+      page.locator('[data-export="pdf"]').click(),
+    ]);
+    await exportPage.waitForLoadState('domcontentloaded');
+    await expect(exportPage.locator('#exportPreview')).not.toBeEmpty();
   });
 
-  test('clicking Export → PDF navigates to export.html', async ({ page }) => {
-    await page.locator('#exportBtn').click();
-    await page.locator('[data-export="pdf"]').click();
-    await expect(page).toHaveURL(/export.*map=/);
+  test('opens export.html in a new tab', async () => {
+    expect(exportPage.url()).toMatch(/export/);
   });
 
-  test('export page renders the settings + preview', async ({ page }) => {
-    await page.locator('#exportBtn').click();
-    await page.locator('[data-export="pdf"]').click();
-    await expect(page.locator('.export-page-settings')).toBeVisible();
-    await expect(page.locator('#exportPreview')).not.toBeEmpty();
+  test('export page renders the settings + preview', async () => {
+    await expect(exportPage.locator('.export-page-settings')).toBeVisible();
+    await expect(exportPage.locator('#exportPreview')).not.toBeEmpty();
   });
 
-  test('preview updates only after clicking Refresh', async ({ page }) => {
-    await page.locator('#exportBtn').click();
-    await page.locator('[data-export="pdf"]').click();
-    await expect(page.locator('#exportPreview')).not.toBeEmpty();
+  test('preview updates only after clicking Refresh', async () => {
+    await expect(exportPage.locator('#exportPreview .index-page')).toBeVisible();
 
-    // Initially, the index page is visible
-    await expect(page.locator('#exportPreview .index-page')).toBeVisible();
+    await exportPage.locator('#optIncludeIndex').uncheck();
+    await expect(exportPage.locator('#exportPreview .index-page')).toBeVisible();
+    await expect(exportPage.locator('#previewStale')).toBeVisible();
 
-    // Uncheck "Include index" — the preview should NOT change yet
-    await page.locator('#optIncludeIndex').uncheck();
-    await expect(page.locator('#exportPreview .index-page')).toBeVisible();
-    await expect(page.locator('#previewStale')).toBeVisible();
-
-    // Now click Refresh — the index should disappear
-    await page.locator('#previewRefreshBtn').click();
-    await expect(page.locator('#exportPreview .index-page')).toHaveCount(0);
-    await expect(page.locator('#previewStale')).toBeHidden();
+    await exportPage.locator('#previewRefreshBtn').click();
+    await expect(exportPage.locator('#exportPreview .index-page')).toHaveCount(0);
+    await expect(exportPage.locator('#previewStale')).toBeHidden();
   });
 
-  test('back button returns to the canvas', async ({ page }) => {
-    await page.locator('#exportBtn').click();
-    await page.locator('[data-export="pdf"]').click();
-    await page.locator('#exportPageBack').click();
-    await expect(page).not.toHaveURL(/export/);
-    await expect(page.locator('#canvasViewport')).toBeVisible();
+  test('back button returns to the canvas', async () => {
+    await exportPage.locator('#exportPageBack').click();
+    await expect(exportPage).not.toHaveURL(/export/);
+    await expect(exportPage.locator('#canvasViewport')).toBeVisible();
   });
 
   test('description persists back to the canvas page', async ({ page }) => {
-    await page.locator('#exportBtn').click();
-    await page.locator('[data-export="pdf"]').click();
-    await page.locator('#optDescription').fill('A test description');
-    await page.locator('#exportPageBack').click();
-    await expect(page).not.toHaveURL(/export/);
-    await page.locator('.mm-node.level-0').first().waitFor();
+    await exportPage.locator('#optDescription').fill('A test description');
+    await exportPage.locator('#exportPageBack').click();
+    await expect(exportPage).not.toHaveURL(/export/);
+    await exportPage.locator('.mm-node.level-0').first().waitFor();
 
-    // Read straight from localStorage — no dependence on window.__ml
-    const description = await page.evaluate(() => {
+    const description = await exportPage.evaluate(() => {
       const raw = localStorage.getItem('mindloom_state_v1');
       if (!raw) return null;
       const state = JSON.parse(raw);
-      const activeId = state.activeMapId;
-      return state.maps.find((m: any) => m.id === activeId)?.description ?? null;
+      return state.maps.find((m: any) => m.id === state.activeMapId)?.description ?? null;
     });
 
     expect(description).toBe('A test description');
