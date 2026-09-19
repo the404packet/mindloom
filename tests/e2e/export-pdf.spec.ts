@@ -25,17 +25,17 @@ test.describe('PDF export', () => {
     await page.locator('[data-export="pdf"]').click();
     await expect(page.locator('#exportPreview')).not.toBeEmpty();
 
-    const before = await page.locator('#exportPreview').innerHTML();
+    await expect(page.locator('#exportPreview .index-page')).toBeVisible();
     await page.locator('#optIncludeIndex').uncheck();
-    const after = await page.locator('#exportPreview').innerHTML();
-    expect(after).not.toBe(before);
+    await expect(page.locator('#exportPreview .index-page')).toHaveCount(0);
   });
 
   test('back button returns to the canvas', async ({ page }) => {
     await page.locator('#exportBtn').click();
     await page.locator('[data-export="pdf"]').click();
     await page.locator('#exportPageBack').click();
-    await expect(page).toHaveURL(/index\.html/);
+    await expect(page).not.toHaveURL(/export/);
+    await expect(page.locator('#canvasViewport')).toBeVisible();
   });
 
   test('description persists back to the canvas page', async ({ page }) => {
@@ -43,7 +43,8 @@ test.describe('PDF export', () => {
     await page.locator('[data-export="pdf"]').click();
     await page.locator('#optDescription').fill('A test description');
     await page.locator('#exportPageBack').click();
-    await page.waitForURL(/index\.html/);
+    await expect(page).not.toHaveURL(/export/);
+    await page.locator('.mm-node.level-0').first().waitFor();
 
     const map = await ml.getActiveMap();
     expect(map.description).toBe('A test description');

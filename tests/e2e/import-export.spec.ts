@@ -96,7 +96,9 @@ test.describe('import / export', () => {
   });
 });
 
-test('JSON export downloads a .json file', async ({ page }, testInfo) => {
+test('JSON export downloads a .json file', async ({ page }) => {
+  const ml = await freshPage(page);
+
   await page.locator('#exportBtn').click();
   const downloadPromise = page.waitForEvent('download');
   await page.locator('[data-export="json"]').click();
