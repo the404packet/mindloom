@@ -89,6 +89,10 @@ import { showModal, hideModal } from './modals.js';
 
 import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
 
+import { openExportMenu, closeExportMenu, isExportMenuOpen } from './export-menu.js';
+
+import { computeLayout as computePdfLayout } from './export/pdf/layout.js';
+
 (function () {
   'use strict';
 
@@ -1000,12 +1004,44 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
     }
     var exportBtn = $('exportBtn');
     if (exportBtn) {
-      exportBtn.addEventListener('click', exportMapJson);
+      exportBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (isExportMenuOpen()) {
+          closeExportMenu();
+        } else {
+          openExportMenu();
+        }
+      });
     }
-    var exportPngBtn = $('exportPngBtn');
-    if (exportPngBtn) {
-      exportPngBtn.addEventListener('click', exportPng);
-    }
+
+    document.querySelectorAll('.export-menu-item').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var kind = el.dataset.export;
+        closeExportMenu();
+        if (kind === 'json') {
+          exportMapJson();
+        } else if (kind === 'png') {
+          exportPng();
+        } else if (kind === 'pdf') {
+          location.href = 'export.html?map=' + encodeURIComponent(state.activeMapId);
+        }
+      });
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!isExportMenuOpen()) return;
+      var menu = document.getElementById('exportMenu');
+      var trigger = document.getElementById('exportBtn');
+      if (menu && menu.contains(e.target)) return;
+      if (trigger && trigger.contains(e.target)) return;
+      closeExportMenu();
+    });
+
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isExportMenuOpen()) {
+        closeExportMenu();
+      }
+    });
 
     var undoBtn = $('undoBtn'),
       redoBtn = $('redoBtn');
@@ -1457,8 +1493,8 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
         getActiveMap: () => getActiveMap(),
         getMap: (id) => getMap(id),
         // pure functions
-        computeLayout: (m) => computeLayout(m),
-        visibleNodeIds: (m) => visibleNodeIds(m),
+        computeLayout,
+        visibleNodeIds,
         collectSubtreeIds,
         deleteNodeBranch,
         deleteNodeOrphanChildren,
@@ -1469,6 +1505,7 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
         clamp,
         escapeHtml,
         uid,
+        computePdfLayout,
         // history
         getHistory: () => ({ stack: history.stack.slice(), index: history.index }),
         pushHistory: () => pushHistory(),
@@ -1483,6 +1520,7 @@ import { startTour, shouldAutoStartTour, promptForTour } from './tour.js';
         m.offsets = m.offsets || {};
         m.layout = m.layout || 'star';
         m.viewport = m.viewport || { pan: { x: 0, y: 0 }, zoom: 1 };
+        m.description = m.description || '';
         Object.keys(m.nodes || {}).forEach(function (id) {
           var n = m.nodes[id];
           n.color = n.color || 'default';

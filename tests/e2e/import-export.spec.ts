@@ -10,7 +10,6 @@ test.describe('import / export', () => {
   });
 
   test('JSON export → re-import roundtrip preserves structure', async ({ page }, testInfo) => {
-    // edit something identifiable
     const rootId = await ml.getRootId();
     await ml.editNodeInline(rootId, 'Round Trip');
     await ml.clickNode(rootId);
@@ -20,8 +19,9 @@ test.describe('import / export', () => {
 
     const original = await ml.getActiveMap();
 
-    const downloadPromise = page.waitForEvent('download');
     await page.locator('#exportBtn').click();
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('[data-export="json"]').click();
     const dl = await downloadPromise;
     const savePath = path.join(testInfo.outputPath(), dl.suggestedFilename());
     await dl.saveAs(savePath);
@@ -31,7 +31,7 @@ test.describe('import / export', () => {
     await page.reload();
     await ml.root().waitFor();
 
-    await page.locator('#importFile').setInputFiles(savePath);
+    await page.locator('#importFile').first().setInputFiles(savePath);
     await page.waitForTimeout(300);
 
     const imported = await ml.getActiveMap();
@@ -65,8 +65,9 @@ test.describe('import / export', () => {
   });
 
   test('PNG export produces a PNG', async ({ page }, testInfo) => {
+    await page.locator('#exportBtn').click();
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#exportPngBtn').click();
+    await page.locator('[data-export="png"]').click();
     const dl = await downloadPromise;
     expect(dl.suggestedFilename()).toMatch(/\.png$/);
 
@@ -86,11 +87,19 @@ test.describe('import / export', () => {
 
     const bogus = path.join(testInfo.outputPath(), 'bogus.json');
     await fs.writeFile(bogus, '{"not":"a map"}');
-    await page.locator('#importFile').setInputFiles(bogus);
+    await page.locator('#importFile').first().setInputFiles(bogus);
 
     await page.waitForTimeout(300);
     expect(alerted).toContain('Invalid');
     // app still renders
     await expect(ml.root()).toBeVisible();
   });
+});
+
+test('JSON export downloads a .json file', async ({ page }, testInfo) => {
+  await page.locator('#exportBtn').click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('[data-export="json"]').click();
+  const dl = await downloadPromise;
+  expect(dl.suggestedFilename()).toMatch(/\.json$/);
 });

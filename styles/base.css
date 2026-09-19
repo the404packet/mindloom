@@ -155,3 +155,16 @@ select {
 .icon-btn svg {
   stroke-width: 2;
 }
+
+body.export-page-body {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}

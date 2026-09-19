@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="styles/notes.css" />
     <link rel="stylesheet" href="styles/modals.css" />
     <link rel="stylesheet" href="styles/tour.css" />
+    <link rel="stylesheet" href="styles/export.css" />
   </head>
   <body>
     <div id="app">
@@ -46,17 +47,38 @@
             <i data-lucide="folder-plus"></i> New Folder
           </button>
           <div class="import-export-row">
-            <button id="importBtn" class="btn-ghost" title="Import mindmap from JSON">
+            <button id="importBtn" class="btn-ghost" title="Import mindmap from JSON or ZIP">
               <i data-lucide="upload"></i> Import
             </button>
-            <button id="exportBtn" class="btn-ghost" title="Export mindmap as JSON">
-              <i data-lucide="download"></i> Export
-            </button>
-            <button id="exportPngBtn" class="btn-ghost" title="Export mindmap as PNG image">
-              <i data-lucide="image"></i> PNG
+            <button id="exportBtn" class="btn-ghost" title="Export mindmap">
+              <i data-lucide="download"></i> Export <i data-lucide="chevron-down" class="chev"></i>
             </button>
           </div>
           <input type="file" id="importFile" accept=".json,.zip" hidden />
+
+          <div id="exportMenu" class="export-menu" hidden>
+            <button type="button" class="export-menu-item" data-export="json">
+              <i data-lucide="file-json"></i>
+              <div class="export-menu-item-body">
+                <span class="export-menu-item-title">JSON</span>
+                <span class="export-menu-item-desc">Re-importable data file</span>
+              </div>
+            </button>
+            <button type="button" class="export-menu-item" data-export="png">
+              <i data-lucide="image"></i>
+              <div class="export-menu-item-body">
+                <span class="export-menu-item-title">PNG</span>
+                <span class="export-menu-item-desc">Canvas image, ready to share</span>
+              </div>
+            </button>
+            <button type="button" class="export-menu-item" data-export="pdf">
+              <i data-lucide="file-text"></i>
+              <div class="export-menu-item-body">
+                <span class="export-menu-item-title">PDF</span>
+                <span class="export-menu-item-desc">Structured document</span>
+              </div>
+            </button>
+          </div>
         </div>
 
         <div id="folderList" class="folder-list"></div>

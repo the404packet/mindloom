@@ -27,6 +27,7 @@ export function createMap(name, folderId) {
     offsets: {},
     layout: 'star',
     viewport: { pan: { x: 0, y: 0 }, zoom: 1 },
+    description: '',
   };
   map.nodes[root.id] = root;
   return map;
