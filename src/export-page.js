@@ -60,7 +60,12 @@ function wireControls() {
       e.preventDefault();
       currentMap.description = style.description;
       persistNow();
-      location.href = 'index.html?map=' + encodeURIComponent(currentMap.id);
+
+      var params = new URLSearchParams(location.search);
+      var isTest = params.has('test');
+      var url = 'index.html?map=' + encodeURIComponent(currentMap.id);
+      if (isTest) url += '&test=1';
+      location.href = url;
     });
   }
 
@@ -69,20 +74,18 @@ function wireControls() {
 }
 
 function bind(sel, prop, key, type, extra) {
-  var el = $(sel);
+  var el = document.querySelector(sel);
   if (!el) return;
-  el.addEventListener('input', function () {
+
+  function update() {
     style[key] =
       type === 'checkbox' ? el.checked : type === 'number' ? parseFloat(el.value) : el.value;
     if (extra) extra();
     updatePreview();
-  });
-  el.addEventListener('change', function () {
-    style[key] =
-      type === 'checkbox' ? el.checked : type === 'number' ? parseFloat(el.value) : el.value;
-    if (extra) extra();
-    updatePreview();
-  });
+  }
+
+  el.addEventListener('input', update);
+  el.addEventListener('change', update);
 }
 
 function bindLevels() {

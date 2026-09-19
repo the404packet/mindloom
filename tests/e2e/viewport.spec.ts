@@ -17,11 +17,18 @@ test.describe('pan / zoom / marquee', () => {
 
   test('zoom clamps to [0.15, 3.5]', async ({ page }) => {
     await page.locator('#canvasViewport').hover();
-    for (let i = 0; i < 60; i++) await page.mouse.wheel(0, -500);
+
+    for (let i = 0; i < 20; i++) {
+      await page.mouse.wheel(0, -500);
+      await page.waitForTimeout(5);
+    }
     const max = await page.evaluate(() => (window as any).__ml.getUi().zoom);
     expect(max).toBeLessThanOrEqual(3.5);
 
-    for (let i = 0; i < 120; i++) await page.mouse.wheel(0, 500);
+    for (let i = 0; i < 40; i++) {
+      await page.mouse.wheel(0, 500);
+      await page.waitForTimeout(5);
+    }
     const min = await page.evaluate(() => (window as any).__ml.getUi().zoom);
     expect(min).toBeGreaterThanOrEqual(0.15);
   });

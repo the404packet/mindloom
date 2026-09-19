@@ -1023,7 +1023,11 @@ import { computeLayout as computePdfLayout } from './export/pdf/layout.js';
         } else if (kind === 'png') {
           exportPng();
         } else if (kind === 'pdf') {
-          location.href = 'export.html?map=' + encodeURIComponent(state.activeMapId);
+          var params = new URLSearchParams(location.search);
+          var isTest = params.has('test');
+          var url = 'export.html?map=' + encodeURIComponent(state.activeMapId);
+          if (isTest) url += '&test=1';
+          location.href = url;
         }
       });
     });
