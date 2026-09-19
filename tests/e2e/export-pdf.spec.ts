@@ -46,7 +46,15 @@ test.describe('PDF export', () => {
     await expect(page).not.toHaveURL(/export/);
     await page.locator('.mm-node.level-0').first().waitFor();
 
-    const map = await ml.getActiveMap();
-    expect(map.description).toBe('A test description');
+    // Read straight from localStorage — no dependence on window.__ml
+    const description = await page.evaluate(() => {
+      const raw = localStorage.getItem('mindloom_state_v1');
+      if (!raw) return null;
+      const state = JSON.parse(raw);
+      const activeId = state.activeMapId;
+      return state.maps.find((m: any) => m.id === activeId)?.description ?? null;
+    });
+
+    expect(description).toBe('A test description');
   });
 });
