@@ -518,3 +518,36 @@ body.export-page-body {
     padding: 24px 20px 40px;
   }
 }
+
+.export-preview-toolbar {
+  justify-content: flex-start;
+}
+
+.preview-stale {
+  font-size: 11px;
+  color: #f59e0b;
+  font-weight: 600;
+  margin-left: 4px;
+}
+.preview-stale[hidden] {
+  display: none;
+}
+
+.preview-refresh-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.preview-refresh-btn svg {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+.preview-refresh-btn.dirty {
+  border-color: var(--accent);
+  color: var(--accent);
+}

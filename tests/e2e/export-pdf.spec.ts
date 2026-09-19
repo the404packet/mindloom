@@ -20,14 +20,23 @@ test.describe('PDF export', () => {
     await expect(page.locator('#exportPreview')).not.toBeEmpty();
   });
 
-  test('preview updates when a setting changes', async ({ page }) => {
+  test('preview updates only after clicking Refresh', async ({ page }) => {
     await page.locator('#exportBtn').click();
     await page.locator('[data-export="pdf"]').click();
     await expect(page.locator('#exportPreview')).not.toBeEmpty();
 
+    // Initially, the index page is visible
     await expect(page.locator('#exportPreview .index-page')).toBeVisible();
+
+    // Uncheck "Include index" — the preview should NOT change yet
     await page.locator('#optIncludeIndex').uncheck();
+    await expect(page.locator('#exportPreview .index-page')).toBeVisible();
+    await expect(page.locator('#previewStale')).toBeVisible();
+
+    // Now click Refresh — the index should disappear
+    await page.locator('#previewRefreshBtn').click();
     await expect(page.locator('#exportPreview .index-page')).toHaveCount(0);
+    await expect(page.locator('#previewStale')).toBeHidden();
   });
 
   test('back button returns to the canvas', async ({ page }) => {

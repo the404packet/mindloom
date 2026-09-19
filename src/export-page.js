@@ -7,6 +7,7 @@ import { exportPdf } from './export/pdf/pdf-target.js';
 
 var style = null;
 var currentMap = null;
+var isDirty = false;
 
 export function openExportPage(map) {
   currentMap = map;
@@ -20,6 +21,7 @@ export function openExportPage(map) {
   renderEmptyLeavesList();
   renderOrderTree();
   updatePreview();
+  clearDirty();
 }
 
 function wireControls() {
@@ -31,7 +33,7 @@ function wireControls() {
   document.querySelectorAll('input[name="emptyLeaves"]').forEach(function (el) {
     el.addEventListener('change', function () {
       style.emptyLeaves = el.value;
-      updatePreview();
+      markDirty();
     });
   });
 
@@ -50,7 +52,15 @@ function wireControls() {
     desc.value = style.description || '';
     desc.addEventListener('input', function () {
       style.description = desc.value;
+      markDirty();
+    });
+  }
+
+  var refreshBtn = $('previewRefreshBtn');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', function () {
       updatePreview();
+      clearDirty();
     });
   }
 
@@ -81,11 +91,27 @@ function bind(sel, prop, key, type, extra) {
     style[key] =
       type === 'checkbox' ? el.checked : type === 'number' ? parseFloat(el.value) : el.value;
     if (extra) extra();
-    updatePreview();
+    markDirty();
   }
 
   el.addEventListener('input', update);
   el.addEventListener('change', update);
+}
+
+function markDirty() {
+  isDirty = true;
+  var badge = document.getElementById('previewStale');
+  var btn = document.getElementById('previewRefreshBtn');
+  if (badge) badge.hidden = false;
+  if (btn) btn.classList.add('dirty');
+}
+
+function clearDirty() {
+  isDirty = false;
+  var badge = document.getElementById('previewStale');
+  var btn = document.getElementById('previewRefreshBtn');
+  if (badge) badge.hidden = true;
+  if (btn) btn.classList.remove('dirty');
 }
 
 function bindLevels() {
@@ -96,7 +122,7 @@ function bindLevels() {
       if (el.checked && idx === -1) style.indexLevels.push(level);
       if (!el.checked && idx > -1) style.indexLevels.splice(idx, 1);
       style.indexLevels.sort();
-      updatePreview();
+      markDirty();
     });
   });
 }
@@ -155,7 +181,7 @@ function renderEmptyLeavesList() {
       if (this.checked && idx === -1) style.emptyLeavesIncluded.push(n.id);
       if (!this.checked && idx > -1) style.emptyLeavesIncluded.splice(idx, 1);
       style.emptyLeaves = 'custom';
-      updatePreview();
+      markDirty();
     });
     list.appendChild(label);
   });

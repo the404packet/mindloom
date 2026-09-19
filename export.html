@@ -166,6 +166,10 @@
         <div class="export-preview-toolbar">
           <span class="export-preview-label">Preview</span>
           <span class="export-preview-note">Matches the generated PDF</span>
+          <span id="previewStale" class="preview-stale" hidden>· changes pending</span>
+          <button id="previewRefreshBtn" class="btn-ghost preview-refresh-btn" type="button">
+            <i data-lucide="refresh-cw"></i> Refresh
+          </button>
         </div>
         <div id="exportPreview" class="export-preview-content"></div>
       </main>
